@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SchedulePage } from "../public-pages";
+import { EnhancedSchedulePage } from "../v4-pages";
 
 export const metadata: Metadata = {
   title: "Weekly Class Schedule · IRON DISTRICT",
@@ -8,4 +8,4 @@ export const metadata: Metadata = {
   openGraph: { url: "/schedule" },
 };
 
-export default function Schedule(){return <SchedulePage/>}
+export default function Schedule(){return <EnhancedSchedulePage/>}

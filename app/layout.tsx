@@ -3,7 +3,7 @@ import "./globals.css";
 import { DemoProvider } from "./demo-context";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://iron-district-hits-demo.dbjerkhoel.chatgpt.site"),
+  metadataBase: new URL("https://iron-district.handsinthesmoke.com"),
   title: "IRON DISTRICT · Built Through Discipline",
   description: "A fictional MMA, boxing, jiu-jitsu, and strength training platform created by Hands in the Smoke.",
   alternates: { canonical: "/" },

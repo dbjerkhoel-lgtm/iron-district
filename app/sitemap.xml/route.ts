@@ -1,5 +1,5 @@
-const base = "https://iron-district-hits-demo.dbjerkhoel.chatgpt.site";
-const routes = ["","/programs","/schedule","/coaches","/memberships","/merchandise","/contact"];
+const base = "https://iron-district.handsinthesmoke.com";
+const routes = ["","/programs","/schedule","/coaches","/fight-team","/events","/memberships","/merchandise","/contact"];
 
 export function GET(){
   const urls=routes.map(path=>`  <url><loc>${base}${path}</loc></url>`).join("\n");

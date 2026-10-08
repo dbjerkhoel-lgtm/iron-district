@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useDemo } from "./demo-context";
 
 const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-const nav=[["/","Home"],["/programs","Programs"],["/schedule","Schedule"],["/coaches","Coaches"],["/memberships","Memberships"],["/merchandise","Merchandise"],["/contact","Contact"]] as const;
+const nav=[["/","Home"],["/programs","Programs"],["/schedule","Schedule"],["/coaches","Coaches"],["/fight-team","Fight Team"],["/events","Events"],["/memberships","Memberships"],["/merchandise","Shop"],["/contact","Contact"]] as const;
 const programImages:Record<string,string>={boxing:"/coach-nico.png",mma:"/coach-evan.png",bjj:"/coach-amara.png",strength:"/coach-evan.png",youth:"/coach-lena.png"};
 
 export function PublicShell({active,children}:{active:string;children:ReactNode}){
