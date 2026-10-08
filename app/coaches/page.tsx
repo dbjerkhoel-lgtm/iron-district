@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EnhancedCoachesPage } from "../v4-pages";
+import { CoachesV5 } from "../v5-pages";
 
 export const metadata: Metadata = {
   title: "Fighter Select · IRON DISTRICT Coaches",
@@ -8,4 +8,4 @@ export const metadata: Metadata = {
   openGraph: { url: "/coaches" },
 };
 
-export default function Coaches(){return <EnhancedCoachesPage/>}
+export default function Coaches(){return <CoachesV5/>}

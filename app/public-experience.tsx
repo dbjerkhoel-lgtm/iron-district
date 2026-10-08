@@ -1,2 +1,2 @@
 "use client";
-export { HomePage as default } from "./public-pages";
+export { HomeV5 as default } from "./v5-pages";

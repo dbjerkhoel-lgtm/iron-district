@@ -5,7 +5,7 @@ import {SidebarProvider,Sidebar,SidebarContent,SidebarHeader,SidebarGroup,Sideba
 import {Button} from "@/components/ui/button";
 import {useDemo,type PermissionSection} from "@/app/demo-context";
 const groups=[
- {label:"Daily operations",items:[["overview","Today","⌂"],["inquiries","Inquiries","✉"],["trials","Trial requests","◎"],["schedule","Classes","▦"],["orders","Orders","▤"]]},
+ {label:"Daily operations",items:[["overview","Today","⌂"],["inquiries","Inquiries","✉"],["trials","Trial requests","◎"],["memberships","Memberships","◇"],["schedule","Classes","▦"],["orders","Orders","▤"]]},
  {label:"Gym & competition",items:[["programs","Programs","◫"],["coaches","Coaches","◉"],["fighters","Fight team","◆"],["championships","Championships","★"],["events","Events","◈"]]},
  {label:"Website",items:[["website","Website content","✎"],["merchandise","Merchandise","▣"],["announcements","Announcements","!"]]},
  {label:"Management",items:[["team","Team & access","♙"],["settings","Demo settings","⚙"]]}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { StorefrontPage } from "../v4-pages";
+import { StorefrontV5 } from "../v5-pages";
 
 export const metadata: Metadata = {
   title: "Merchandise Connection · IRON DISTRICT",
@@ -8,4 +8,4 @@ export const metadata: Metadata = {
   openGraph: { url: "/merchandise" },
 };
 
-export default function Merchandise(){return <StorefrontPage/>}
+export default function Merchandise(){return <StorefrontV5/>}

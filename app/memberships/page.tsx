@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MembershipsPage } from "../public-pages";
+import { MembershipsV5 } from "../v5-pages";
 
 export const metadata: Metadata = {
   title: "Illustrative Memberships · IRON DISTRICT",
@@ -8,4 +8,4 @@ export const metadata: Metadata = {
   openGraph: { url: "/memberships" },
 };
 
-export default function Memberships(){return <MembershipsPage/>}
+export default function Memberships(){return <MembershipsV5/>}
