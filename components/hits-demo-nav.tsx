@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { guidedTourStateEvent, launchGuidedTour, readGuidedTourState, type GuidedTourState } from "./guided-demo-tour";
 
 const defaultShowroomUrl =
   "https://handsinthesmoke.com/showroom?demo=iron_district&demo_id=iron_district&utm_source=iron_district&utm_medium=demo_navigation&utm_campaign=interactive_demos&utm_content=return_showroom#interactive-demos";
@@ -27,6 +28,7 @@ function safeShowroomReturn(value: string | null) {
  */
 export function HitsDemoNav() {
   const [showroomUrl, setShowroomUrl] = useState(defaultShowroomUrl);
+  const [tour, setTour] = useState<GuidedTourState | null>(null);
 
   useEffect(() => {
     const incoming = safeShowroomReturn(new URLSearchParams(window.location.search).get("hits_return"));
@@ -43,6 +45,24 @@ export function HitsDemoNav() {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) setTour(readGuidedTourState()); });
+    const update = (event: Event) => setTour((event as CustomEvent<GuidedTourState | null>).detail);
+    window.addEventListener(guidedTourStateEvent, update);
+    return () => { cancelled = true; window.removeEventListener(guidedTourStateEvent, update); };
+  }, []);
+
+  const hasProgress = Boolean(tour);
+  const resume = (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.closest("details")?.removeAttribute("open");
+    launchGuidedTour("resume");
+  };
+  const restart = (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.closest("details")?.removeAttribute("open");
+    launchGuidedTour("restart");
+  };
+
   return (
     <aside className="hits-demo-nav" aria-label="Hands in the Smoke demonstration navigation">
       <p className="hits-demo-nav__identity">
@@ -51,6 +71,17 @@ export function HitsDemoNav() {
       </p>
       <nav aria-label="Hands in the Smoke links">
         <a href={showroomUrl}>Return to HITS Showroom</a>
+        {hasProgress ? (
+          <details className="hits-demo-nav__tour-menu">
+            <summary>Guided Tour</summary>
+            <div>
+              <button type="button" onClick={resume}>Resume Tour</button>
+              <button type="button" onClick={restart}>Restart Tour</button>
+            </div>
+          </details>
+        ) : (
+          <button className="hits-demo-nav__tour-start" type="button" onClick={() => launchGuidedTour("start")}>Start Guided Tour</button>
+        )}
         <a href={contactUrl}>Contact the Builder</a>
       </nav>
     </aside>
