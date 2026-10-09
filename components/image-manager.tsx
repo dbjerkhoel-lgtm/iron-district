@@ -29,11 +29,12 @@ async function optimizeImage(file:File){
  if(file.size>8*1024*1024)throw new Error("That photo is larger than 8 MB. Choose a smaller file.");
  const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("The photo could not be read."));reader.readAsDataURL(file)});
  const image=await new Promise<HTMLImageElement>((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=()=>reject(new Error("The photo could not be opened."));x.src=data});
- const max=1600,scale=Math.min(1,max/Math.max(image.width,image.height)),canvas=document.createElement("canvas");
+ const max=1400,scale=Math.min(1,max/Math.max(image.width,image.height)),canvas=document.createElement("canvas");
  canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
  canvas.getContext("2d")?.drawImage(image,0,0,canvas.width,canvas.height);
- const result=canvas.toDataURL("image/webp",.82);
- if(result.length>3_500_000)throw new Error("This photo is still too large after optimization. Try a simpler or smaller image.");
+ let quality=.84,result=canvas.toDataURL("image/webp",quality);
+ while(result.length>900_000&&quality>.5){quality-=.08;result=canvas.toDataURL("image/webp",quality)}
+ if(result.length>1_100_000)throw new Error("This photo is still too large for the temporary demo session. Try a simpler or smaller image.");
  return result;
 }
 

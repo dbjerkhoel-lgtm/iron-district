@@ -5,13 +5,14 @@ import {useRouter} from "next/navigation";
 
 export type Lifecycle="draft"|"published"|"hidden"|"archived";
 export type ImageFraming={positionX:number;positionY:number;zoom:number};
+export type PortraitFramings={card?:ImageFraming;profile?:ImageFraming;hero?:ImageFraming;thumbnail?:ImageFraming};
 export type Program={id:string;name:string;short:string;description:string;levels:string;duration:number;coachId:string;coachIds:string[];image:string;imageFraming?:ImageFraming;order:number;visible:boolean;status:Lifecycle};
-export type Coach={id:string;name:string;discipline:string;disciplines:string[];role:string;experience:string;bio:string;photo:string;photoFraming?:ImageFraming;programIds:string[];order:number;visible:boolean;status:Lifecycle};
+export type Coach={id:string;name:string;discipline:string;disciplines:string[];role:string;experience:string;bio:string;photo:string;photoFraming?:ImageFraming;photoFramings?:PortraitFramings;programIds:string[];order:number;visible:boolean;status:Lifecycle};
 export type GymClass={id:string;day:string;time:string;programId:string;coachId:string;coachIds:string[];duration:number;level:string;capacity:number;published:boolean;status:Lifecycle};
 export type InquiryStatus="New"|"Contacted"|"Scheduled"|"Completed"|"Closed / Not Proceeding";
 export type Inquiry={id:string;kind:string;name:string;email:string;phone?:string;message:string;programId?:string;sessionId?:string;membershipId?:string;status:InquiryStatus;createdAt:string;notes:string[];activity:string[]};
 export type Trial={id:string;inquiryId:string;name:string;email:string;programId:string;sessionId:string;status:"Requested"|"Confirmed"|"Completed"|"Not Proceeding";notes:string[]};
-export type Fighter={id:string;name:string;nickname:string;disciplines:string[];weightDivision:string;level:"Amateur"|"Professional";portrait:string;portraitPosition?:string;portraitFraming?:ImageFraming;bio:string;seededRecord:{wins:number;losses:number;draws:number};achievements:string[];titleIds:string[];upcomingFight?:string;status:Lifecycle};
+export type Fighter={id:string;name:string;nickname:string;disciplines:string[];weightDivision:string;level:"Amateur"|"Professional";portrait:string;portraitPosition?:string;portraitFraming?:ImageFraming;portraitFramings?:PortraitFramings;bio:string;seededRecord:{wins:number;losses:number;draws:number};achievements:string[];titleIds:string[];upcomingFight?:string;status:Lifecycle};
 export type CardSection="Main Event"|"Co-Main Event"|"Main Card"|"Prelims";
 export type Matchup={id:string;redFighterId:string;blueFighterId:string;weightDivision:string;titleId?:string;status:"Scheduled"|"Final"|"Draw"|"No Contest";winnerId?:string;method?:string;round?:number;cardSection:CardSection;order:number;published:boolean};
 export type FightEvent={id:string;name:string;type:"Fight Night"|"Tournament"|"Seminar"|"Competition"|"Gym Event";date:string;time:string;venue:string;description:string;image?:string;imageFraming?:ImageFraming;matchups:Matchup[];status:Lifecycle;eventStatus:"Upcoming"|"Completed"|"Cancelled"};
@@ -87,6 +88,8 @@ const fighters:Fighter[]=[
  {id:"kenji",name:"Kenji Sato",nickname:"The Architect",disciplines:["Brazilian Jiu-Jitsu","Submission Grappling"],weightDivision:"Lightweight",level:"Amateur",portrait:"/fighter-kenji.png",portraitFraming:{positionX:50,positionY:18,zoom:1},bio:"A creative guard passer with a measured competition style and an eye for small positional advantages.",seededRecord:{wins:4,losses:1,draws:1},achievements:["2026 North Circuit Gold","Four podium finishes"],titleIds:[],upcomingFight:"District Trials · Main Card",status:"published"},
  ...extras
 ];
+export function originalCoachPortrait(id:string){const item=coaches.find(x=>x.id===id);return item?{src:item.photo,legacy:item.photoFraming,framings:item.photoFramings}:undefined}
+export function originalFighterPortrait(id:string){const item=fighters.find(x=>x.id===id);return item?{src:item.portrait,legacy:item.portraitFraming,framings:item.portraitFramings}:undefined}
 const card=(id:string,r:string,b:string,weight:string,section:CardSection,order:number,titleId?:string):Matchup=>({id,redFighterId:r,blueFighterId:b,weightDivision:weight,titleId,status:"Scheduled",cardSection:section,order,published:true});
 const events:FightEvent[]=[
  {id:"e-next",name:"District Trials: Winter Card",type:"Fight Night",date:"2026-11-14",time:"18:30",venue:"Foundry Hall · Fictional Venue",description:"A complete fictional showcase of disciplined preparation across boxing, MMA, and grappling.",eventStatus:"Upcoming",image:"/championship-belt.png",imageFraming:{positionX:50,positionY:50,zoom:1},status:"published",matchups:[card("m1","mara","claire","Women’s Flyweight","Main Event",1,"title-fly"),card("m2","darius","mateo","Welterweight","Co-Main Event",2,"title-box"),card("m3","kenji","jin","Lightweight Grappling","Main Card",3),card("m4","sofia","elena","Women’s Bantamweight","Main Card",4),card("m5","isaiah","malik","Middleweight","Prelims",5),card("m6","nadia","aisha","Women’s Featherweight","Prelims",6)]},
