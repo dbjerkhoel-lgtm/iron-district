@@ -13,9 +13,9 @@ function safeShowroomReturn(value: string | null) {
   try {
     const url = new URL(value);
     if (url.origin !== "https://handsinthesmoke.com" || url.pathname !== "/showroom") return null;
-    if (url.searchParams.get("demo") !== "iron_district" || url.searchParams.get("tour") !== "resume" || url.searchParams.get("tour_version") !== "1") return null;
+    if (url.searchParams.get("demo") !== "iron_district" || url.searchParams.get("tour") !== "resume" || !["1","2"].includes(url.searchParams.get("tour_version")||"")) return null;
     const step = Number(url.searchParams.get("tour_step"));
-    return Number.isInteger(step) && step >= 1 && step <= 3 ? url.toString() : null;
+    return Number.isInteger(step) && step >= 1 && step <= 6 ? url.toString() : null;
   } catch {
     return null;
   }
