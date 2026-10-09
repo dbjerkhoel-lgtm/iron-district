@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { DemoProvider } from "./demo-context";
+import { HitsDemoNav } from "@/components/hits-demo-nav";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://iron-district.handsinthesmoke.com"),
@@ -13,5 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><DemoProvider>{children}</DemoProvider></body></html>;
+  return <html lang="en"><body><DemoProvider><HitsDemoNav />{children}</DemoProvider></body></html>;
 }

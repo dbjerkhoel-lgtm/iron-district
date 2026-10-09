@@ -111,3 +111,13 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.section-dark,.s
 .trial-actions{position:sticky;bottom:0;z-index:2;align-items:center;margin-top:.2rem;padding-top:.8rem;background:linear-gradient(0deg,#fff 78%,#fff0)}
 .trial-actions .trial-primary{min-width:160px;margin-left:auto}
 @media(max-width:600px){.trial-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.trial-actions .v3-button{width:100%;min-width:0}.trial-actions .trial-primary{grid-column:2;margin-left:0}}
+
+/* Hands in the Smoke demonstration navigation */
+.hits-demo-nav{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:46px;padding:.35rem clamp(.65rem,2vw,1.5rem);border-bottom:1px solid rgba(181,45,48,.65);background:rgba(7,8,10,.97);color:#f4efe5;box-shadow:0 6px 20px rgba(0,0,0,.22);font-family:var(--font-condensed);letter-spacing:.06em;text-transform:uppercase;isolation:isolate}
+.hits-demo-nav__identity{display:flex;align-items:center;gap:.65rem;margin:0;white-space:nowrap;font-size:.72rem;color:#bcb5aa}
+.hits-demo-nav__identity strong{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:32px;padding:.2rem .5rem;background:#b52d30;color:#fff;font-family:var(--font-display);font-size:.9rem;letter-spacing:.08em;line-height:1}
+.hits-demo-nav nav{display:flex;align-items:center;justify-content:flex-end;gap:.5rem}
+.hits-demo-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:.45rem .75rem;border:1px solid rgba(244,239,229,.25);color:#f4efe5;text-decoration:none;font-size:.7rem;font-weight:800;line-height:1.15;transition:border-color .18s ease,background-color .18s ease,color .18s ease}
+.hits-demo-nav a:hover,.hits-demo-nav a:focus-visible{border-color:#d14a45;background:#b52d30;color:#fff;outline:none}
+.hits-demo-nav a:focus-visible{box-shadow:0 0 0 3px rgba(244,239,229,.35)}
+@media(max-width:650px){.hits-demo-nav{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.45rem;min-height:54px;padding:.3rem max(.45rem,env(safe-area-inset-left))}.hits-demo-nav__identity span{display:none}.hits-demo-nav__identity strong{min-width:40px;min-height:40px}.hits-demo-nav nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}.hits-demo-nav a{min-width:0;min-height:44px;padding:.35rem .35rem;font-size:.58rem;text-align:center;white-space:normal}}
