@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-html-link-for-pages -- Document navigation preserves the Sites demo session. */
 /* eslint-disable react-hooks/set-state-in-effect -- CMS preview is derived from the hydrated URL. */
 
 import Image from "next/image";
