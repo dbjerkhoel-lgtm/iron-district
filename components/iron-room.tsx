@@ -42,7 +42,7 @@ const prelude = `(() => {
     abort.abort();
   }
   const abort = new AbortController();
-  document.addEventListener("pointerdown", skip, {capture: true, signal: abort.signal});
+  document.addEventListener("click", skip, {capture: true, signal: abort.signal});
   bootButton?.addEventListener("click", skip, {signal: abort.signal});
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") skip();
@@ -479,7 +479,7 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
     window.addEventListener("pointerup",end,{passive:true});
     window.addEventListener("pointercancel",end);
     window.addEventListener("resize",resize,{passive:true});
-    document.addEventListener("pointerdown",skip,true);
+    document.addEventListener("click",skip,true);
     document.addEventListener("keydown",key,true);
     document.addEventListener("visibilitychange",wake);
     preference.addEventListener("change",syncMotion);
@@ -497,7 +497,7 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
       window.removeEventListener("pointerup",end);
       window.removeEventListener("pointercancel",end);
       window.removeEventListener("resize",resize);
-      document.removeEventListener("pointerdown",skip,true);
+      document.removeEventListener("click",skip,true);
       document.removeEventListener("keydown",key,true);
       document.removeEventListener("visibilitychange",wake);
       preference.removeEventListener("change",syncMotion);
