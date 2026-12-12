@@ -17,8 +17,8 @@ const progress = (value: number) => clamp(value, 0, 1);
 const impactEase = (value: number) => 1 - (1 - progress(value)) ** 3;
 const chalkClapStorage = "iron-district:spatial-opening:v1";
 const frontLights = [
-  {position:[-3.7,4.91,5.6], color:[.55,.40,.28], range:6.5},
-  {position:[2.2,4.93,3], color:[1,.53,.26], range:9},
+  {position:[-3.7,4.91,5.6], color:[.93,.67,.46], range:7.3},
+  {position:[2.2,4.93,3], color:[1.16,.67,.38], range:9},
   {position:[-2.2,4.9,-2.4], color:[.68,.59,.44], range:8.6},
   {position:[.19,3.31,.6], color:[.43,.12,.049], range:5},
 ] as const;
@@ -186,7 +186,7 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
     function resize() {
       const bounds = playing ? {width:innerWidth,height:innerHeight} : room.getBoundingClientRect();
       const phone = bounds.width < 620;
-      renderer?.resize(bounds.width,bounds.height,{density:Math.min(devicePixelRatio,phone ? .93 : 1),maxPixels:phone ? 235000 : 316000});
+      renderer?.resize(bounds.width,bounds.height,{density:Math.min(devicePixelRatio,phone ? .93 : 1),maxPixels:phone || playing ? 235000 : 316000});
     }
 
     function wake() {
@@ -375,7 +375,7 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
         if (!active || preference.matches) return;
         performance.mark("iron-gym-context-start");
         try {
-          renderer = createIronRenderer(canvas,ironRoomMaterials,{gym:true});
+          renderer = createIronRenderer(canvas,ironRoomMaterials,{gym:true,antialias:innerWidth >= 620});
         } catch {
           renderer = null;
         }

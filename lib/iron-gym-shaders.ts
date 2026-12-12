@@ -94,11 +94,6 @@ export const gymFragment = `
       gl_FragColor = vec4(base*(1.+uEmissive),alpha);
       return;
     }
-    if (uKind == 5.) {
-      vec2 mesh = abs(fract(vec2(vUv.x+vUv.y,vUv.x-vUv.y)*22.)-.5);
-      if (min(mesh.x,mesh.y) > .065) discard;
-    }
-
     vec3 norm = normalize(vNormal);
     if (!gl_FrontFacing) norm = -norm;
     vec3 viewDelta = uCamera - vPoint;
@@ -139,6 +134,9 @@ export const gymFragment = `
       occlusion -= .94*texture2D(uContacts,vec2(shadow.x,1.-shadow.y)).a;
     }
     vec3 highlights = uLightColor*(shine*mix(.22,.52,uMetalness)+edge*edge*.026);
+    if (uKind == 3. || uKind == 8.) {
+      highlights += vec3(.059,.042,.028)*edge*(.50+.50*diffuse);
+    }
     vec3 lit = (base*(broadLight+practical) + highlights)*occlusion;
     if (uKind == 7.) lit = mix(lit,base,.67);
     lit += base*uEmissive;

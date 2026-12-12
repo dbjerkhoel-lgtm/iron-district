@@ -146,6 +146,33 @@ function beamGeometry(start: IronVec3, end: IronVec3, width: number, depth = wid
   return g;
 }
 
+function chainLinkPanel(from: IronVec3, to: IronVec3, base: number, top: number): Geometry {
+  const panelWidth = Math.hypot(to[0]-from[0],to[2]-from[2]);
+  const axis: IronVec3 = [(to[0]-from[0])/panelWidth,0,(to[2]-from[2])/panelWidth];
+  const outward: IronVec3 = [-axis[2],0,axis[0]];
+  const panelHeight = top-base;
+  const spacing = .22;
+  const wires: Geometry[] = [];
+  for (const slope of [-1,1]) {
+    const offsetDepth = slope*.009;
+    for (let column = -Math.ceil(panelHeight/spacing); column <= Math.ceil((panelWidth+panelHeight)/spacing); column++) {
+      const origin = column*spacing;
+      const left = -origin/slope;
+      const right = (panelWidth-origin)/slope;
+      const low = Math.max(0,Math.min(left,right));
+      const high = Math.min(panelHeight,Math.max(left,right));
+      if (high-low < .035) continue;
+      const wirePoint = (height: number): IronVec3 => [
+        from[0]+axis[0]*(origin+slope*height)+outward[0]*offsetDepth,
+        base+height,
+        from[2]+axis[2]*(origin+slope*height)+outward[2]*offsetDepth,
+      ];
+      wires.push(beamGeometry(wirePoint(low),wirePoint(high),.013,.013));
+    }
+  }
+  return mergeGeometry(wires);
+}
+
 function cylinderGeometry(start: IronVec3, end: IronVec3, radius: number, segments = 12): Geometry {
   const axis = v3.normalize(v3.sub(end, start));
   const ref: IronVec3 = Math.abs(axis[1]) < 0.92 ? [0, 1, 0] : [1, 0, 0];
@@ -348,6 +375,48 @@ function buildIronRoomMeshes(): IronMesh[] {
   add("redSteel", boxGeometry([-7.7, 3.05, -1], [0.38, 6.1, 0.46]));
   add("redSteel", boxGeometry([7.7, 3.05, -6], [0.38, 6.1, 0.46]));
 
+  // Left entrance-side bay: mounted strike pads, ball shelf, and a projecting pull-up rig.
+  // These functional objects break the previously blank side wall without narrowing the title aisle.
+  add("paint", boxGeometry([-7.94, 2.42, 4.95], [0.07, 3.45, 5.65]));
+  for (const [index, z] of [2.8, 4.15, 5.5, 6.85].entries()) {
+    add(index % 2 ? "leather" : "redLeather", boxGeometry([-7.78, 2.4, z], [0.28, 1.46, 0.72]));
+    add("wornSteel", boxGeometry([-7.91, 2.4, z], [0.1, 1.64, 0.86]));
+    add("canvas", boxGeometry([-7.61, 2.4, z], [0.035, 1.06, 0.54]));
+  }
+  add("steel", boxGeometry([-7.55, 0.58, 4.82], [0.82, 0.12, 4.72]));
+  add("steel", beamGeometry([-7.86, 0.52, 2.5], [-7.32, 0.08, 2.5], 0.08));
+  add("steel", beamGeometry([-7.86, 0.52, 7.14], [-7.32, 0.08, 7.14], 0.08));
+  for (const [index, z] of [3.05, 4.2, 5.35, 6.5].entries()) {
+    const radius = 0.29 + index % 2 * 0.035;
+    add("rubber", latheGeometry([-7.44, 0.7 - radius, z], [
+      [0, 0.035], [radius * 0.25, radius * 0.72], [radius, radius],
+      [radius * 1.75, radius * 0.72], [radius * 2, 0.035],
+    ], 12));
+  }
+  for (const z of [7.55, 9.05]) {
+    add("steel", beamGeometry([-7.86, 1.02, z], [-7.86, 4.55, z], 0.115, 0.14));
+    add("steel", beamGeometry([-7.82, 4.48, z], [-6.42, 4.48, z], 0.105, 0.13));
+  }
+  add("wornSteel", cylinderGeometry([-6.42, 4.48, 7.55], [-6.42, 4.48, 9.05], 0.065, 10));
+  for (const z of [7.82, 8.1, 8.38, 8.66, 8.94]) add("wornSteel", cylinderGeometry([-7.72, 3.75, z], [-6.68, 3.75, z], 0.035, 8));
+
+  // Opposite wall uses a different vocabulary: plate storage, bar rails, and projecting dip handles.
+  add("paint", boxGeometry([7.94, 2.25, 5.55], [0.07, 3.25, 5.9]));
+  for (const z of [3.25, 5.1, 6.95]) {
+    add("steel", boxGeometry([7.82, 2.2, z], [0.2, 3.42, 0.16]));
+    for (const y of [1.15, 2.18]) {
+      add("steel", cylinderGeometry([7.78, y, z], [6.88, y, z], 0.045, 8));
+      add("rubber", cylinderGeometry([6.95, y, z], [7.08, y, z], y < 1.5 ? 0.37 : 0.29, 14));
+      add("rubber", cylinderGeometry([7.11, y, z], [7.21, y, z], y < 1.5 ? 0.34 : 0.26, 14));
+    }
+  }
+  for (const z of [8.0, 9.0]) {
+    add("steel", beamGeometry([7.84, 1.34, z], [6.48, 1.34, z], 0.095, 0.12));
+    add("rubber", cylinderGeometry([6.5, 1.34, z], [6.18, 1.34, z], 0.065, 10));
+    add("steel", beamGeometry([7.82, 1.34, z], [7.82, 2.25, z], 0.1, 0.12));
+  }
+  add("steel", beamGeometry([7.82, 2.25, 8], [7.82, 2.25, 9], 0.1, 0.12));
+
   // Boxing ring on the right midground, leaving a navigable central sightline.
   add("steel", boxGeometry([3.85, 0.23, -5.1], [6.45, 0.46, 6.2]));
   add("canvas", boxGeometry([3.85, 0.51, -5.1], [6.05, 0.12, 5.8]));
@@ -406,9 +475,8 @@ function buildIronRoomMeshes(): IronMesh[] {
   for (const z of [-9.6, -6.4, -3.2, 0]) add("wornSteel", cylinderGeometry([fenceX, 0.08, z], [fenceX, 4.65, z], 0.065, 8));
   add("wornSteel", cylinderGeometry([fenceX, 0.18, -9.6], [fenceX, 0.18, 0], 0.07, 8));
   add("wornSteel", cylinderGeometry([fenceX, 4.62, -9.6], [fenceX, 4.62, 0], 0.07, 8));
-  for (let z = -9.45; z < 0; z += 0.42) {
-    add("net", beamGeometry([fenceX + 0.015, 0.22, z], [fenceX + 0.015, 4.58, Math.min(0, z + 2.2)], 0.018));
-    add("net", beamGeometry([fenceX + 0.02, 4.58, z], [fenceX + 0.02, 0.22, Math.min(0, z + 2.2)], 0.018));
+  for (const z of [-9.6,-6.4,-3.2]) {
+    add("net",chainLinkPanel([fenceX+.016,0,z],[fenceX+.016,0,z+3.2],.22,4.58));
   }
 
   // A full octagonal MMA cage dresses the rear-left bay for credible 360-degree exploration.
@@ -424,16 +492,7 @@ function buildIronRoomMeshes(): IronMesh[] {
     add("rubber", cylinderGeometry([point[0], 0.1, point[2]], [point[0], 1.18, point[2]], 0.15, 10));
     add("wornSteel", cylinderGeometry([point[0], 0.18, point[2]], [next[0], 0.18, next[2]], 0.062, 8));
     add("wornSteel", cylinderGeometry([point[0], 4.42, point[2]], [next[0], 4.42, next[2]], 0.062, 8));
-    for (let strand = 0; strand < 6; strand += 1) {
-      const amount = (strand + 0.35) / 6;
-      const reverse = (strand + 0.65) / 6;
-      const lowerA = v3.add(point, v3.scale(v3.sub(next, point), Math.min(1, amount)));
-      const upperA = v3.add(point, v3.scale(v3.sub(next, point), Math.min(1, amount + 0.28)));
-      const lowerB = v3.add(point, v3.scale(v3.sub(next, point), Math.min(1, reverse)));
-      const upperB = v3.add(point, v3.scale(v3.sub(next, point), Math.max(0, reverse - 0.28)));
-      add("net", beamGeometry([lowerA[0], 0.24, lowerA[2]], [upperA[0], 4.36, upperA[2]], 0.014));
-      add("net", beamGeometry([lowerB[0], 0.24, lowerB[2]], [upperB[0], 4.36, upperB[2]], 0.014));
-    }
+    add("net",chainLinkPanel(point,next,.24,4.36));
   });
   add("rubber", boxGeometry([cageCenter[0], 0.055, cageCenter[2]], [5.55, 0.07, 4.65]));
 

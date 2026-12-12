@@ -375,8 +375,8 @@ function createProgram(gl: WebGLRenderingContext, vertexSource: string, fragment
 type DrawRecord = { state: IronDrawable; material: IronMaterial; buffer: WebGLBuffer; index?: WebGLBuffer; vao?: WebGLVertexArrayObjectOES; count: number; indexType: number; motion?: IronMesh["motion"] };
 type EmitterRecord = { state: ParticleEmitter; spec: IronParticles; buffer: WebGLBuffer; count: number };
 
-export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: Record<string, IronMaterial> = {}, {gym = false} = {}) {
-  const context = canvas.getContext("webgl", {alpha: false, antialias: false, depth: true, powerPreference: "low-power"});
+export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: Record<string, IronMaterial> = {}, {gym = false, antialias = false} = {}) {
+  const context = canvas.getContext("webgl", {alpha: false, antialias, depth: true, powerPreference: "low-power"});
   if (!context) return null;
   const gl = context;
   const parallelCompiler = gym ? gl.getExtension("KHR_parallel_shader_compile") : null;
