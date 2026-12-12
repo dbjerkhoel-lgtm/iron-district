@@ -16,7 +16,11 @@
 .v3-site-shell:has(.iron-public) .v3-header { background: #141210; border-bottom: 1px solid #594338; }
 .v3-site-shell:has(.iron-public) .v3-announcement { background: #321e18; border-bottom: 1px solid #7e4230; }
 .v3-site-shell:has(.iron-public) .v3-wordmark span:last-child { color: #ec7759; }
-.iron-public { isolation: auto; }
+.iron-public {
+  --font-display: "Arial Black", Impact, sans-serif;
+  --font-condensed: "Arial Narrow", Arial, sans-serif;
+  isolation: auto;
+}
 .iron-public :is(h1,h2,h3) { text-wrap: balance; }
 .iron-public :is(button,a):focus-visible { outline: 2px solid #ffd7a9; outline-offset: 4px; }
 .iron-hero.v3-hero {
@@ -228,7 +232,7 @@ button.iron-venom.v3-button {
   display: grid; grid-template-columns: minmax(0,1fr) minmax(22px,.55fr) minmax(0,1fr); align-items: center; gap: .5rem;
   margin: 0 0 .8rem; padding: .85rem .65rem; text-align: center;
   background: #211710; color: #ffe4cc; border-block: 1px solid #a55a42;
-  font: 800 .64rem/1.2 var(--font-condensed); text-transform: uppercase; letter-spacing: .09em;
+  font: 800 .64rem/1.2 var(--font-condensed, "Arial Narrow", Arial, sans-serif); text-transform: uppercase; letter-spacing: .09em;
 }
 .iron-trial-transit i { position: relative; height: 1px; background: #c26b53; }
 .iron-trial-transit i::after { content: ""; position: absolute; right: 0; top: -4px; width: 12px; height: 9px; background: #ff9574; box-shadow: 0 0 10px #ff835b; animation: iron-transfer .62s cubic-bezier(.44,.01,.82,.7) both; }
