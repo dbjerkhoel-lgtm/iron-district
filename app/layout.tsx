@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./iron-motion.css";
+import "./iron-public.css";
 import { DemoProvider } from "./demo-context";
 import { HitsDemoNav } from "@/components/hits-demo-nav";
 import { GuidedDemoTour } from "@/components/guided-demo-tour";

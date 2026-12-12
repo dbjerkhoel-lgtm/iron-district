@@ -1,0 +1,587 @@
+/* Owner workspace. Scope the palette to this route and its Radix portals. */
+body:has(.iron-owner-page) {
+  --owner-ink: #221f1b;
+  --owner-muted: #5d5549;
+  --owner-oxide: #8e271b;
+  --owner-oxide-dark: #67190f;
+  --owner-paper: #eae4d8;
+  --owner-chalk: #f9f5ec;
+  --owner-rule: #a89e8e;
+  --owner-steel: #201e1b;
+  --owner-bright: #f5ecde;
+  --owner-rust-light: #ec9b81;
+  --owner-display: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+}
+
+.iron-owner-page .admin-shell {
+  --background: var(--owner-paper);
+  --foreground: var(--owner-ink);
+  --primary: var(--owner-oxide);
+  --primary-foreground: #fff9f0;
+  --sidebar: var(--owner-steel);
+  --sidebar-foreground: var(--owner-bright);
+  --sidebar-accent: #322a25;
+  --sidebar-accent-foreground: #fff9f0;
+  --sidebar-border: #63594d;
+  --sidebar-ring: var(--owner-rust-light);
+  color: var(--owner-ink);
+  background: var(--owner-paper);
+}
+
+.iron-owner-page [data-slot="sidebar-inset"] {
+  min-width: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 63px, #51452b09 63px 64px),
+    var(--owner-paper);
+}
+
+.iron-owner-page [data-slot="sidebar-inner"],
+body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"] {
+  --sidebar-accent: #322a25;
+  --sidebar-accent-foreground: #fff9f0;
+  --sidebar-ring: var(--owner-rust-light);
+  color: var(--owner-bright);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, #fff1d603 3px 4px),
+    linear-gradient(120deg, #26221d, #171614 66%);
+  border-color: #51463b;
+}
+
+.iron-owner-page [data-slot="sidebar-container"] {
+  inset-block-start: var(--iron-hits-nav-height, 52px);
+  height: calc(100svh - var(--iron-hits-nav-height, 52px));
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) [data-slot="sidebar-header"] {
+  padding: .85rem .75rem .75rem;
+  border-bottom: 1px solid #55483e;
+  background: linear-gradient(100deg, #8e271b29, transparent 75%);
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) .admin-brand {
+  padding: .12rem .15rem;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) .admin-brand > span {
+  flex: 0 0 42px;
+  height: 42px;
+  background: var(--owner-oxide);
+  border: 1px solid #de7759;
+  box-shadow: inset 0 0 0 2px #581a11;
+  font: 950 1.15rem/1 var(--owner-display);
+  letter-spacing: -.08em;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) .admin-brand strong {
+  font: 950 1.15rem/1.12 var(--owner-display);
+  letter-spacing: -.055em;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) .admin-brand small {
+  color: #d4c4b1;
+  font-size: .76rem;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) [data-slot="sidebar-group"] {
+  padding: .38rem .65rem;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) [data-slot="sidebar-group-label"] {
+  height: 1.8rem;
+  color: #d9ab94;
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .09em;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) [data-slot="sidebar-menu"] {
+  gap: .12rem;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) [data-slot="sidebar-menu-button"] {
+  min-height: 44px;
+  padding-inline: .65rem;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-weight: 670;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) [data-slot="sidebar-menu-button"] > span:first-child {
+  width: 1.2rem;
+  flex: 0 0 1.2rem;
+  color: #e7a185;
+  text-align: center;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) [data-slot="sidebar-menu-button"][data-active="true"] {
+  background: #4b251d;
+  border-color: #875044;
+  box-shadow: inset 3px 0 #f28868;
+  color: #fff9f0;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) .sidebar-foot {
+  gap: .35rem;
+  padding: .7rem .75rem max(.7rem, env(safe-area-inset-bottom));
+  border-top: 1px solid #52473d;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) .sidebar-foot button {
+  border-color: #7d6d5d;
+  background: #302b25;
+  color: #f7ecde;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) .sidebar-foot button:hover {
+  background: #51352c;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) [data-slot="sidebar"][data-mobile="true"]) .sidebar-foot small {
+  color: #c7b6a4;
+}
+
+.iron-owner-page .admin-topbar {
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+  min-height: 60px;
+  padding: .45rem clamp(.85rem, 3vw, 1.75rem);
+  background: #25211d;
+  border-block-end: 2px solid var(--owner-oxide);
+  color: var(--owner-bright);
+}
+
+.iron-owner-page .admin-topbar [data-slot="sidebar-trigger"] {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #695748;
+  border-radius: 0;
+  color: inherit;
+}
+
+.iron-owner-page .admin-topbar [data-slot="sidebar-trigger"]:hover {
+  background: #483a30;
+}
+
+.iron-owner-page .admin-topbar > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: .65rem;
+  border: 1px solid #695748;
+  font-size: .85rem;
+  text-decoration: none;
+}
+
+.iron-owner-page .admin-topbar > a:hover {
+  background: #483a30;
+}
+
+.iron-owner-page .admin-topbar > span:not(.demo-pill) {
+  color: #dfcbb5;
+}
+
+.iron-owner-page .demo-pill {
+  background: #682219;
+  border: 1px solid #c06852;
+  color: #fff2e7;
+  white-space: nowrap;
+}
+
+.iron-owner-page .admin-main {
+  --owner-pad: clamp(.9rem, 3vw, 2.4rem);
+  padding: var(--owner-pad);
+}
+
+.iron-owner-page .admin-page-head {
+  position: relative;
+  display: block;
+  margin-block: 0 1.25rem;
+  padding: clamp(.8rem, 2vw, 1.3rem) clamp(.82rem, 2.5vw, 1.6rem);
+  overflow: hidden;
+  border-inline-start: 5px solid var(--owner-oxide);
+  border-block-end: 1px solid var(--owner-rule);
+  background:
+    linear-gradient(94deg, #faf5e9 5%, #ede4d5 74%, #e1d6c4 100%);
+  isolation: isolate;
+}
+
+.iron-owner-page .admin-page-head::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 26%;
+  background: repeating-linear-gradient(132deg, #7c291910 0 1px, transparent 1px 11px);
+  mask-image: linear-gradient(90deg, transparent, #000);
+  content: "";
+  pointer-events: none;
+}
+
+.iron-owner-page .admin-page-head h1 {
+  margin: .22rem 0;
+  font-family: var(--owner-display);
+  font-size: clamp(2.15rem, 5.75vw, 4.9rem);
+  font-weight: 950;
+  line-height: .96;
+  letter-spacing: -.08em;
+}
+
+.iron-owner-page .admin-page-head p:not(.admin-kicker) {
+  max-width: 66ch;
+  color: var(--owner-muted);
+  font-size: .96rem;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog)) .admin-kicker {
+  color: var(--owner-oxide) !important;
+}
+
+.iron-owner-page .v7-admin-back {
+  min-height: 32px;
+  margin: -.25rem 0 .2rem;
+  color: var(--owner-oxide);
+  font-size: .82rem;
+}
+
+.iron-owner-page .v7-admin-back:hover {
+  color: var(--owner-oxide-dark);
+}
+
+.iron-owner-page .metric-grid {
+  gap: .65rem;
+}
+
+.iron-owner-page .metric {
+  min-width: 0;
+  padding: .82rem .9rem .9rem;
+  border: 1px solid #5d5145;
+  border-block-start: 3px solid #c08368;
+  background: linear-gradient(140deg, #302922, #25211e 74%);
+  color: var(--owner-bright);
+}
+
+.iron-owner-page .metric:nth-child(2) {
+  border-block-start-color: #ec9b81;
+  background: linear-gradient(135deg, #633226, #422821 80%);
+}
+
+.iron-owner-page .metric:hover {
+  border-color: #8f3d2a;
+  background: #4b3028;
+}
+
+.iron-owner-page .metric > span {
+  color: #edd4bf;
+  font-size: .78rem;
+  letter-spacing: .035em;
+}
+
+.iron-owner-page .metric strong {
+  margin: .4rem 0;
+  font-family: var(--owner-display);
+  font-size: clamp(2.25rem, 4vw, 3.3rem);
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.09em;
+}
+
+.iron-owner-page .metric p {
+  color: #f6e9dc;
+}
+
+.iron-owner-page :is(.admin-panel, .record-row, .record-card, .v4-admin-record, .v4-team-list article, .trial-admin-card, .manage-grid article, .schedule-admin section, .website-editor section) {
+  border: 1px solid var(--owner-rule);
+  border-radius: 0;
+  background: var(--owner-chalk);
+  color: var(--owner-ink);
+}
+
+.iron-owner-page .admin-panel {
+  min-width: 0;
+  border-block-start: 3px solid #3c342c;
+  box-shadow: 3px 3px #5b453c14;
+}
+
+.iron-owner-page .panel-head {
+  min-width: 0;
+  gap: .5rem;
+  padding-block-end: .55rem;
+  border-block-end: 1px solid var(--owner-rule);
+}
+
+.iron-owner-page .panel-head h2 {
+  font-family: var(--owner-display);
+  font-size: 1.08rem;
+  font-weight: 850;
+  line-height: 1.1;
+  letter-spacing: -.027em;
+}
+
+.iron-owner-page .panel-head > span {
+  color: var(--owner-oxide);
+  white-space: nowrap;
+}
+
+.iron-owner-page :is(.attention-row, .v5-notification, .activity-panel li, .schedule-admin section > button) {
+  border-color: #b5aa98;
+}
+
+.iron-owner-page :is(.attention-row p, .v5-notification p, .record-row p, .record-row time, .manage-grid article > p, .schedule-admin section > button small) {
+  color: var(--owner-muted);
+}
+
+.iron-owner-page :is(button.record-row, .record-card, .v5-row-button, .schedule-admin section > button):hover {
+  background: #e9dbca;
+}
+
+.iron-owner-page .record-row {
+  border-inline-start: 3px solid #69594c;
+}
+
+.iron-owner-page .record-card {
+  display: grid;
+  grid-template-columns: minmax(100px, 128px) minmax(0, 1fr);
+  align-items: center;
+  gap: .15rem 1rem;
+  padding: .8rem 1rem;
+  border-inline-start: 3px solid #69594c;
+  text-align: start;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.iron-owner-page .record-card > .status-badge {
+  grid-row: span 2;
+}
+
+.iron-owner-page .record-card > strong {
+  min-width: 0;
+  font: 900 1.2rem/1.15 var(--owner-display);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+.iron-owner-page .record-card > p {
+  grid-column: 2;
+  margin: 0;
+  color: var(--owner-muted);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+
+.iron-owner-page .record-card[data-tour="trial-record-new"][data-tour-active="true"] {
+  border-inline-start: 5px solid var(--owner-oxide);
+  background: #f4e2ca;
+}
+
+.iron-owner-page .admin-guidance {
+  background: #e0d6c6;
+  border-color: var(--owner-oxide);
+  color: var(--owner-ink);
+}
+
+.iron-owner-page .v5-cms-toolbar {
+  border-color: var(--owner-rule);
+}
+
+.iron-owner-page .v5-cms-toolbar .v5-admin-link-button {
+  border-color: #9a8875;
+}
+
+.iron-owner-page .v5-cms-toolbar .v5-admin-link-button:hover {
+  background: #44382d;
+}
+
+.iron-owner-page :is(.v7-date-filter, .v7-audit-filters, .v7-record-picker) :is(label, legend),
+.iron-owner-page label.v7-record-picker {
+  color: var(--owner-muted);
+}
+
+.iron-owner-page :is(.v7-finance-card, .v7-membership-ledger article, .v7-order-summary article) {
+  border-color: #5d5145;
+  background: linear-gradient(145deg, #302922, #24211e 74%);
+  color: var(--owner-bright);
+}
+
+.iron-owner-page :is(.v7-finance-card > span, .v7-finance-card p, .v7-membership-ledger article small, .v7-order-summary article span) {
+  color: #d7c9b8;
+}
+
+.iron-owner-page :is(.v7-audit-row, .v7-finance-card, .v7-order-summary article) {
+  min-width: 0;
+}
+
+.iron-owner-page :is(.v7-audit-row, .v7-breakdown p, .v7-table th, .v7-table td) {
+  border-color: #b5aa98;
+}
+
+.iron-owner-page :is(.v7-audit-row strong, .v7-breakdown strong) {
+  color: var(--owner-ink);
+}
+
+.iron-owner-page :is(.v7-audit-row span, .v7-audit-row small, .v7-audit-row details, .v7-trend small, .v7-table th) {
+  color: var(--owner-muted);
+}
+
+.iron-owner-page .v7-sim-banner strong {
+  color: var(--owner-rust-light);
+}
+
+.iron-owner-page .v7-audit-dot {
+  background: var(--owner-oxide);
+  box-shadow: 0 0 0 4px #b6614644;
+}
+
+.iron-owner-page :is(.v5-cms, .admin-two, .record-list, .manage-grid, .schedule-admin) > * {
+  min-width: 0;
+}
+
+.iron-owner-page :is(.owner-toolbar, .v5-cms, .v7-date-filter, .v7-audit-filters) :is(input, select),
+body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog) :is(input, select, textarea) {
+  max-width: 100%;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog)) [data-slot="button"] {
+  border-radius: 0;
+  font-weight: 740;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog)) [data-slot="button"][data-variant="default"] {
+  background: var(--owner-oxide);
+  color: #fff8ef;
+}
+
+:is(.iron-owner-page, body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog)) [data-slot="button"][data-variant="default"]:hover {
+  background: var(--owner-oxide-dark);
+}
+
+:is(.iron-owner-page .admin-main, body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog)) [data-slot="button"][data-variant="outline"] {
+  border-color: #8d8071;
+  background: #f5eee4;
+  color: var(--owner-ink);
+}
+
+:is(.iron-owner-page .admin-main, body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog)) [data-slot="button"][data-variant="outline"]:hover {
+  background: #e9d9c7;
+  color: var(--owner-ink);
+}
+
+.iron-owner-page :is(.admin-main button, .admin-main a, .admin-main input, .admin-main select, .admin-main textarea):focus-visible,
+body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog) :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--owner-oxide);
+  outline-offset: 2px;
+}
+
+.iron-owner-page .admin-topbar :is(button, a):focus-visible,
+.iron-owner-page .v5-cms-toolbar a:focus-visible {
+  outline-color: var(--owner-rust-light);
+}
+
+body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog) {
+  --primary: var(--owner-oxide);
+  --primary-foreground: #fff9f0;
+  --ring: var(--owner-oxide);
+  --muted-foreground: var(--owner-muted);
+  border: 1px solid #a99883;
+  border-block-start: 4px solid var(--owner-oxide);
+  border-radius: 0;
+  background: var(--owner-chalk) !important;
+  color: var(--owner-ink) !important;
+  box-shadow: 0 18px 60px #160c08a8;
+}
+
+body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog) [data-slot="dialog-title"] {
+  color: var(--owner-ink);
+  font-family: var(--owner-display);
+  font-size: 1.32rem;
+  font-weight: 900;
+  letter-spacing: -.035em;
+}
+
+body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog) [data-slot="dialog-description"] {
+  color: var(--owner-muted);
+}
+
+body:has(.iron-owner-page) [data-tour="trial-review"] > h2 {
+  margin: 0;
+  color: var(--owner-ink);
+  font: 950 clamp(1.6rem, 5vw, 2.5rem)/.98 var(--owner-display);
+  letter-spacing: -.075em;
+}
+
+body:has(.iron-owner-page) .confirmation-preview {
+  border-color: var(--owner-oxide);
+  background: #ede1cf;
+}
+
+body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog) :is(fieldset, .v9-record-photo) {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .iron-owner-page .admin-main {
+    --owner-pad: .85rem;
+  }
+
+  .iron-owner-page .admin-topbar {
+    gap: .35rem .45rem;
+  }
+
+  .iron-owner-page .admin-topbar > a {
+    padding-inline: .45rem;
+    font-size: .78rem;
+  }
+
+  .iron-owner-page .admin-topbar .admin-return-owner {
+    min-height: 44px;
+    background: var(--owner-oxide);
+    border-color: #d68264;
+    font-size: .78rem;
+  }
+
+  .iron-owner-page .admin-page-head {
+    margin-block-end: .85rem;
+  }
+
+  .iron-owner-page .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .iron-owner-page .metric {
+    padding-inline: .65rem;
+  }
+
+  .iron-owner-page :is(.admin-panel, .record-row, .v4-admin-record, .manage-grid article) {
+    padding: .85rem;
+  }
+
+  .iron-owner-page .panel-head {
+    flex-wrap: wrap;
+  }
+
+  .iron-owner-page .record-row {
+    gap: .45rem;
+  }
+
+  .iron-owner-page .record-row p {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 390px) {
+  .iron-owner-page .record-card {
+    grid-template-columns: minmax(94px, auto) minmax(0, 1fr);
+    gap: .15rem .65rem;
+    padding-inline: .7rem;
+  }
+
+  .iron-owner-page :is(.v4-team-list article, .v4-admin-record, .attention-row) {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iron-owner-page .record-card,
+  .iron-owner-page [data-slot="sidebar-container"] {
+    transition: none;
+  }
+}
