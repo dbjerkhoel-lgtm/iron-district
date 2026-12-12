@@ -13,6 +13,7 @@ export type IronIntroProps = {
 };
 
 const defaultSessionKey = "iron-district:chalk-clap:v1";
+const durations = {full: 2850, settle: 720};
 const dust = Array.from({ length: 28 }, (_, index) => ({
   id: index,
   angle: `${(index * 137.5) % 360}deg`,
@@ -20,6 +21,31 @@ const dust = Array.from({ length: 28 }, (_, index) => ({
   delay: `${(index % 5) * 18}ms`,
   size: `${2 + (index % 4)}px`,
 }));
+
+function getPreludeScript(sessionKey: string) {
+  const key = JSON.stringify(sessionKey).replace(/</g, "\\u003c");
+  return `(() => {
+    const root = document.documentElement;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let scene = "full";
+    try {
+      if (sessionStorage.getItem(${key}) === "played") scene = "settle";
+      sessionStorage.setItem(${key}, "played");
+    } catch {}
+    root.dataset.ironIntro = scene;
+    root.dataset.ironIntroStart = String(performance.now());
+    const listeners = new AbortController();
+    const skip = () => {
+      root.dataset.ironIntro = "skipped";
+      listeners.abort();
+    };
+    document.addEventListener("pointerdown", skip, {capture: true, signal: listeners.signal});
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") skip();
+    }, {capture: true, signal: listeners.signal});
+    setTimeout(() => listeners.abort(), scene === "full" ? 2850 : 720);
+  })();`;
+}
 
 export function IronIntro({
   heroImage = "/hero-training.png",
@@ -42,8 +68,13 @@ export function IronIntro({
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const frame = window.requestAnimationFrame(() => {
-      if (reduced) {
+      const prelude = document.documentElement.dataset.ironIntro;
+      if (reduced || prelude === "skipped") {
         finish();
+        return;
+      }
+      if (prelude === "full" || prelude === "settle") {
+        setPhase(prelude);
         return;
       }
       let hasPlayed = false;
@@ -60,8 +91,8 @@ export function IronIntro({
 
   useEffect(() => {
     if (phase !== "full" && phase !== "settle") return;
-    const duration = phase === "full" ? 2850 : 720;
-    const timer = window.setTimeout(finish, duration);
+    const start = Number(document.documentElement.dataset.ironIntroStart) || performance.now();
+    const timer = window.setTimeout(finish, Math.max(0, durations[phase] - (performance.now() - start)));
 
     const skipOnIntent = () => finish();
     const skipOnKey = (event: KeyboardEvent) => {
@@ -78,11 +109,13 @@ export function IronIntro({
     };
   }, [finish, phase]);
 
-  if (phase === "checking" || phase === "done") return null;
+  if (phase === "done") return null;
 
   const classes = ["iron-intro", `is-${phase}`, className].filter(Boolean).join(" ");
 
   return (
+    <>
+    <script dangerouslySetInnerHTML={{ __html: getPreludeScript(sessionKey) }} />
     <div className={classes} aria-hidden={phase === "settle" ? "true" : undefined}>
       <div className="iron-intro__hero" style={{ backgroundImage: `url(${heroImage})` }} />
       <div className="iron-intro__blackout" />
@@ -116,5 +149,6 @@ export function IronIntro({
         Skip intro
       </button>
     </div>
+    </>
   );
 }

@@ -11,7 +11,11 @@
   animation: iron-intro-exit 360ms 2.5s cubic-bezier(.7, 0, 1, 1) both;
 }
 
-.iron-intro.is-settle {
+.iron-intro.is-checking { display: none; }
+html:is([data-iron-intro="full"],[data-iron-intro="settle"]) .iron-intro.is-checking { display: block; }
+html[data-iron-intro="skipped"] .iron-intro { display: none; }
+
+:is(.iron-intro.is-settle, html[data-iron-intro="settle"] .iron-intro.is-checking) {
   background: transparent;
   animation: iron-settle-exit 720ms ease-out both;
 }
@@ -190,15 +194,13 @@
 
 .iron-intro__skip:hover { background: #f1ece2; color: #090909; }
 .iron-intro__skip:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.is-settle .iron-intro__hero,
-.is-settle .iron-intro__blackout,
-.is-settle .iron-intro__shaft,
-.is-settle .iron-intro__hand,
-.is-settle .iron-intro__title,
-.is-settle .iron-intro__skip { display: none; }
-.is-settle .iron-intro__clap { top: 50%; }
-.is-settle .iron-intro__impact { animation: iron-settle-pulse 620ms ease-out both; }
-.is-settle .iron-intro__dust i { animation: iron-settle-dust 680ms var(--dust-delay) ease-out both; }
+:is(.is-settle, html[data-iron-intro="settle"] .iron-intro.is-checking) :is(
+  .iron-intro__hero, .iron-intro__blackout, .iron-intro__shaft,
+  .iron-intro__hand, .iron-intro__title, .iron-intro__skip
+) { display: none; }
+:is(.is-settle, html[data-iron-intro="settle"] .iron-intro.is-checking) .iron-intro__clap { top: 50%; }
+:is(.is-settle, html[data-iron-intro="settle"] .iron-intro.is-checking) .iron-intro__impact { animation: iron-settle-pulse 620ms ease-out both; }
+:is(.is-settle, html[data-iron-intro="settle"] .iron-intro.is-checking) .iron-intro__dust i { animation: iron-settle-dust 680ms var(--dust-delay) ease-out both; }
 
 @keyframes iron-hand-left {
   0% { opacity: 0; transform: translate(-190%, -50%) rotate(8deg); }
