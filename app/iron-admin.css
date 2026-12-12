@@ -567,6 +567,19 @@ body:has(.iron-owner-page) :is(.editor-dialog, .detail-dialog) :is(fieldset, .v9
   }
 }
 
+/* All calendar days occupy the same space, including days with no receipts. */
+.v7-finances .trend-period { margin: .3rem 0 .85rem; font-size: .88rem; font-weight: 700; }
+.v7-finances .daily-revenue { gap: clamp(1px, .23vw, 4px); padding: 0; height: 130px; }
+.v7-finances .daily-revenue > div { position: relative; display: block; min-width: 0; background: #63351e0a; }
+.v7-finances .daily-revenue i, .v7-finances .daily-revenue span { position: absolute; inset-inline: 0; }
+.v7-finances .daily-revenue i { height: 1px; background: #876c5d; }
+.v7-finances .daily-revenue span { min-height: 0; background: linear-gradient(#d44737,#85241a); }
+.v7-finances .daily-revenue .refund { background: #5c463b; }
+.v7-finances .trend-axis { display: flex; justify-content: space-between; gap: .18rem; margin: .35rem 0 .75rem; font-size: .8rem; }
+@media (max-width: 480px) {
+  .v7-finances .trend-axis time:nth-child(even):not(:last-child) { display: none; }
+}
+
 @media (max-width: 390px) {
   .iron-owner-page .record-card {
     grid-template-columns: minmax(94px, auto) minmax(0, 1fr);

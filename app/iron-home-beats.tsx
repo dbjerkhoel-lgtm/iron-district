@@ -5,6 +5,7 @@ import Image from "next/image";
 import {useEffect, useMemo, useState} from "react";
 import {IronFightRoom, type FightPoster} from "@/components/iron-fight-room";
 import {fighterRecord, useDemo, type FightEvent, type ImageFraming, type Matchup, type Program} from "./demo-context";
+import {eventTiming, eventGroup} from "./demo-calendar";
 import {AthletePortrait} from "./v5-pages";
 
 const disciplines = ["mma", "boxing", "bjj", "strength"];
@@ -86,7 +87,7 @@ export function CoachFiles({featuredId}: {featuredId: string}) {
   </section>;
 }
 
-function Bout({matchup, lead = false}: {matchup: Matchup; lead?: boolean}) {
+function Bout({matchup, past, lead = false}: {matchup: Matchup; past: boolean; lead?: boolean}) {
   const {state} = useDemo();
   const athletes = [matchup.redFighterId, matchup.blueFighterId].map(id => state.fighters.find(fighter => fighter.id === id));
   const title = state.championships.find(championship => championship.id === matchup.titleId);
@@ -101,12 +102,12 @@ function Bout({matchup, lead = false}: {matchup: Matchup; lead?: boolean}) {
         <div><h3>{fighter.name}</h3><dl aria-label="Tale of the tape"><div><dt>Record</dt><dd>{record.wins}–{record.losses}–{record.draws}</dd></div><div><dt>Style</dt><dd>{fighter.disciplines.join(" · ")}</dd></div><div><dt>Level</dt><dd>{fighter.level}</dd></div></dl></div>
       </a>;
     })}<span className="iron-versus" aria-hidden="true">VS</span></div>
-    <footer>{matchup.status}{winner && ` · Winner: ${winner.name}`}{matchup.method && ` · ${matchup.method}`}{matchup.round && ` · Round ${matchup.round}`}</footer>
+    <footer>{past && matchup.status === "Scheduled" ? "Result not recorded" : matchup.status}{winner && ` · Winner: ${winner.name}`}{matchup.method && ` · ${matchup.method}`}{matchup.round && ` · Round ${matchup.round}`}</footer>
   </article>;
 }
 
 export function IronFightCard({event}: {event: FightEvent}) {
-  const {state} = useDemo();
+  const {state, today} = useDemo();
   const bouts = useMemo(() => event.matchups.filter(matchup => matchup.published).sort((a, b) => a.order - b.order), [event.matchups]);
   const posters = useMemo<FightPoster[]>(() => bouts.map(bout => {
     const corner = (id: string) => {
@@ -123,9 +124,9 @@ export function IronFightCard({event}: {event: FightEvent}) {
   return <section id="fight-card" className="iron-section iron-card-section" aria-labelledby="iron-card-heading">
     <div className="iron-card-banner">
       {event.image && <div className="iron-card-art"><Image src={event.image} alt="" fill sizes="(max-width: 700px) 100vw, 75vw" style={{objectPosition: framePosition(event.imageFraming), transform: `scale(${event.imageFraming?.zoom ?? 1})`}} unoptimized={event.image.startsWith("data:")}/></div>}
-      <div className="iron-card-banner-copy"><p className="iron-kicker">{event.type} · {event.eventStatus}</p><h2 id="iron-card-heading">{event.name}</h2><p>{event.description}</p><p className="iron-fight-date">{date} · {formatHour(event.time)}<br/>{event.venue}</p></div>
+      <div className="iron-card-banner-copy"><p className="iron-kicker">{event.type}{today && " · " + eventTiming(event, today)}</p><h2 id="iron-card-heading">{event.name}</h2><p>{event.description}</p><p className="iron-fight-date">{date} · {formatHour(event.time)}<br/>{event.venue}</p></div>
     </div>
-    {bouts.length > 0 && <><IronFightRoom bouts={posters}/><div className="iron-bout-list">{bouts.map((bout, index) => <Bout key={bout.id} matchup={bout} lead={index === 0}/>)}</div></>}
+    {bouts.length > 0 && <><IronFightRoom bouts={posters}/><div className="iron-bout-list">{bouts.map((bout, index) => <Bout key={bout.id} matchup={bout} past={eventGroup(event, today) === "Past"} lead={index === 0}/>)}</div></>}
     <a className="iron-text-link" href={`/events?event=${event.id}`}>Explore Fight Card</a>
   </section>;
 }
@@ -154,7 +155,7 @@ export function IronTonight() {
     <div className="iron-section-top"><div><p className="iron-kicker">Class board</p><h2 id="iron-tonight-heading">Tonight at the District.</h2></div><a className="iron-text-link" href="/schedule">Explore the weekly schedule</a></div>
     {list.length ? <div className="iron-board">
       <div className="iron-board-day"><strong>{boardDay}</strong><span>{boardDay === weekdays[current] && evening.length ? "Evening sessions" : boardDay === weekdays[current] ? "Scheduled sessions" : "Next sessions"}</span></div>
-      <ul>{list.map(item => <li key={item.id}><time>{formatHour(item.time)}</time><div><strong>{state.programs.find(program => program.id === item.programId)?.name}</strong><span>{item.coachIds.map(id => state.coaches.find(coach => coach.id === id)?.name).filter(Boolean).join(" + ")}</span></div><div><b>{item.level}</b><span>{item.duration} min · Room not listed</span></div></li>)}</ul>
+      <ul>{list.map(item => <li key={item.id}><time>{formatHour(item.time)}</time><div><strong>{state.programs.find(program => program.id === item.programId)?.name}</strong><span>{item.coachIds.map(id => state.coaches.find(coach => coach.id === id)?.name).filter(Boolean).join(" + ")}</span></div><div><b>{item.level}</b><span>{item.duration} min · {item.room}</span></div></li>)}</ul>
     </div> : <p>No published classes right now.</p>}
   </section>;
 }

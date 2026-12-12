@@ -2,6 +2,55 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import {addDays, defaultRoom, eventGroup, eventTiming, localDate, nextMonth, reportWindow, revenueTrend} from "../app/demo-calendar.ts";
+
+test("events expire at local midnight without manufacturing results or discarding owner overrides", () => {
+  for (const date of ["2026-11-14", "2026-12-05"]) {
+    const event = {date, eventStatus:"Upcoming"};
+    assert.equal(eventTiming(event, addDays(date, -1)), "Upcoming");
+    assert.equal(eventTiming(event, date), "Upcoming");
+    assert.equal(eventTiming(event, addDays(date, 1)), "Past");
+    assert.equal(eventGroup(event, "2026-12-12"), "Past");
+    assert.equal(eventTiming({...event, keepUpcoming:true}, "2026-12-12"), "Upcoming");
+    assert.equal(eventTiming({...event, eventStatus:"Cancelled"}, "2026-12-12"), "Cancelled");
+    assert.equal(eventGroup({...event, eventStatus:"Completed"}, date), "Past");
+  }
+});
+
+test("rolling dates include the current day and cross months, years and clock changes", () => {
+  assert.equal(localDate(new Date(2026, 11, 12, 23, 59)), "2026-12-12");
+  assert.deepEqual(reportWindow("2026-12-12", "30"), {start:"2026-11-13", end:"2026-12-12"});
+  assert.deepEqual(reportWindow("2027-01-01", "7"), {start:"2026-12-26", end:"2027-01-01"});
+  assert.equal(reportWindow("2026-03-10", "today").start, "2026-03-10");
+  assert.equal(reportWindow("2026-03-10", "month").start, "2026-03-01");
+  assert.equal(addDays("2026-03-08", 1), "2026-03-09");
+  assert.equal(nextMonth("2028-01-31"), "2028-02-29");
+});
+
+test("daily chart reconciles collected payments less refunds and retains empty dates", () => {
+  const {start,end} = reportWindow("2026-12-12", "30");
+  const payment = {date:end, amount:34, kind:"Payment", status:"Succeeded"};
+  const trend = revenueTrend([
+    {...payment,date:addDays(start,-1)}, {...payment,date:addDays(end,1)},
+    {...payment,date:start,amount:139}, payment, {...payment,amount:0.55},
+    {...payment,date:addDays(end,-1),status:"Pending",amount:68},
+    {...payment,status:"Failed"}, {...payment,kind:"Refund",date:addDays(end,-1),amount:4.55}
+  ], start, end);
+  assert.equal(trend.length, 30);
+  assert.deepEqual(trend[0], {date:start, through:start, net:139});
+  assert.equal(trend[1].net, 0);
+  assert.equal(trend[28].net, -4.55);
+  assert.equal(trend[29].net, 34.55);
+  assert.equal(trend.reduce((sum,day)=>sum+day.net,0), 169);
+  assert.deepEqual(revenueTrend([],end,start), []);
+});
+
+test("existing and new classes have discipline-specific starting rooms", () => {
+  assert.equal(defaultRoom("boxing"), "Boxing Ring");
+  assert.equal(defaultRoom("strength"), "Strength Floor");
+  assert.equal(defaultRoom("mma"), "Main Mat");
+  assert.equal(defaultRoom("bjj"), "Main Mat");
+});
 
 const root=process.cwd();
 const source=async path=>readFile(join(root,path),"utf8");
