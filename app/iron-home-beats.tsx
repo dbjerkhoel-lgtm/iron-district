@@ -2,8 +2,8 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Document navigation preserves the Sites demo session. */
 
 import Image from "next/image";
-import {useEffect, useState} from "react";
-import {DitherArtwork, ParticlePortrait} from "@/components/iron-motion";
+import {useEffect, useMemo, useState} from "react";
+import {IronFightRoom, type FightPoster} from "@/components/iron-fight-room";
 import {fighterRecord, useDemo, type FightEvent, type ImageFraming, type Matchup, type Program} from "./demo-context";
 import {AthletePortrait} from "./v5-pages";
 
@@ -60,7 +60,7 @@ export function FighterFiles({featuredId}: {featuredId?: string}) {
       return <article className="iron-scout-card" key={fighter.id} data-lead={index === 0}>
         <div className="iron-scout-photo">{fighter.portraitPosition
           ? <AthletePortrait fighter={fighter} alt={`Fictional fighter ${fighter.name}`}/>
-          : <ParticlePortrait src={fighter.portrait} alt={`Fictional fighter ${fighter.name}`} position={framePosition(frame)} zoom={frame?.zoom}/>
+          : <Image src={fighter.portrait} alt={`Fictional fighter ${fighter.name}`} fill sizes="(max-width: 700px) 55vw, 32vw" style={{objectPosition: framePosition(frame), transform: `scale(${frame?.zoom ?? 1})`}} unoptimized={fighter.portrait.startsWith("data:")}/>
         }<span>{fighter.level}</span></div>
         <div className="iron-scout-copy"><p className="iron-kicker">{fighter.weightDivision}</p><h3>{fighter.name}</h3><em>“{fighter.nickname}”</em><p>{fighter.bio}</p><dl><div><dt>Record</dt><dd>{record.wins}–{record.losses}–{record.draws}</dd></div><div><dt>Style</dt><dd>{fighter.disciplines.join(" · ")}</dd></div></dl><a className="iron-text-link" href={`/fight-team/${fighter.id}`}>View Fighter Profile</a></div>
       </article>;
@@ -79,7 +79,7 @@ export function CoachFiles({featuredId}: {featuredId: string}) {
     <div className="iron-scout-grid iron-coach-grid">{coaches.map(coach => {
       const frame = coach.photoFramings?.card ?? coach.photoFraming;
       return <article className="iron-scout-card" key={coach.id}>
-        <div className="iron-scout-photo"><ParticlePortrait src={coach.photo} alt={`Fictional coach ${coach.name}`} position={framePosition(frame)} zoom={frame?.zoom}/><span>{coach.experience}</span></div>
+        <div className="iron-scout-photo"><Image src={coach.photo} alt={`Fictional coach ${coach.name}`} fill sizes="(max-width: 700px) 48vw, 24vw" style={{objectPosition: framePosition(frame), transform: `scale(${frame?.zoom ?? 1})`}} unoptimized={coach.photo.startsWith("data:")}/><span>{coach.experience}</span></div>
         <div className="iron-scout-copy"><p className="iron-kicker">{coach.role}</p><h3>{coach.name}</h3><p>{coach.bio}</p><a className="iron-text-link" href={`/coaches/${coach.id}`}>View Coach Profile</a></div>
       </article>;
     })}</div>
@@ -96,12 +96,8 @@ function Bout({matchup, lead = false}: {matchup: Matchup; lead?: boolean}) {
     <div className="iron-faceoff">{athletes.map((fighter, index) => {
       if (!fighter) return <div key={index} className="iron-corner-empty">Fighter unavailable</div>;
       const record = fighterRecord(state, fighter.id);
-      const frame = fighter.portraitFramings?.card ?? fighter.portraitFraming;
       return <a key={fighter.id} className="iron-corner" href={`/fight-team/${fighter.id}`}>
-        <div className="iron-corner-photo">{lead && !fighter.portraitPosition
-          ? <DitherArtwork src={fighter.portrait} alt="" position={framePosition(frame)} zoom={frame?.zoom}/>
-          : <AthletePortrait fighter={fighter}/>
-        }</div>
+        <div className="iron-corner-photo"><AthletePortrait fighter={fighter}/></div>
         <div><h3>{fighter.name}</h3><dl aria-label="Tale of the tape"><div><dt>Record</dt><dd>{record.wins}–{record.losses}–{record.draws}</dd></div><div><dt>Style</dt><dd>{fighter.disciplines.join(" · ")}</dd></div><div><dt>Level</dt><dd>{fighter.level}</dd></div></dl></div>
       </a>;
     })}<span className="iron-versus" aria-hidden="true">VS</span></div>
@@ -110,14 +106,26 @@ function Bout({matchup, lead = false}: {matchup: Matchup; lead?: boolean}) {
 }
 
 export function IronFightCard({event}: {event: FightEvent}) {
-  const bouts = event.matchups.filter(matchup => matchup.published).sort((a, b) => a.order - b.order);
+  const {state} = useDemo();
+  const bouts = useMemo(() => event.matchups.filter(matchup => matchup.published).sort((a, b) => a.order - b.order), [event.matchups]);
+  const posters = useMemo<FightPoster[]>(() => bouts.map(bout => {
+    const corner = (id: string) => {
+      const fighter = state.fighters.find(item => item.id === id);
+      if (!fighter) return undefined;
+      const record = fighterRecord(state, id);
+      return {name: fighter.name, record: `${record.wins}–${record.losses}–${record.draws}`, portrait: fighter.portrait,
+        atlasPosition: fighter.portraitPosition, framing: fighter.portraitFramings?.card ?? fighter.portraitFraming};
+    };
+    return {id: bout.id, division: bout.weightDivision, billing: bout.cardSection,
+      corners: [corner(bout.redFighterId), corner(bout.blueFighterId)]};
+  }), [bouts, state]);
   const date = new Date(`${event.date}T12:00:00`).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
   return <section id="fight-card" className="iron-section iron-card-section" aria-labelledby="iron-card-heading">
     <div className="iron-card-banner">
-      {event.image && <div className="iron-card-art"><DitherArtwork src={event.image} alt="" position={framePosition(event.imageFraming)} zoom={event.imageFraming?.zoom}/></div>}
+      {event.image && <div className="iron-card-art"><Image src={event.image} alt="" fill sizes="(max-width: 700px) 100vw, 75vw" style={{objectPosition: framePosition(event.imageFraming), transform: `scale(${event.imageFraming?.zoom ?? 1})`}} unoptimized={event.image.startsWith("data:")}/></div>}
       <div className="iron-card-banner-copy"><p className="iron-kicker">{event.type} · {event.eventStatus}</p><h2 id="iron-card-heading">{event.name}</h2><p>{event.description}</p><p className="iron-fight-date">{date} · {formatHour(event.time)}<br/>{event.venue}</p></div>
     </div>
-    {bouts.length > 0 && <div className="iron-bout-list">{bouts.map((bout, index) => <Bout key={bout.id} matchup={bout} lead={index === 0}/>)}</div>}
+    {bouts.length > 0 && <><IronFightRoom bouts={posters}/><div className="iron-bout-list">{bouts.map((bout, index) => <Bout key={bout.id} matchup={bout} lead={index === 0}/>)}</div></>}
     <a className="iron-text-link" href={`/events?event=${event.id}`}>Explore Fight Card</a>
   </section>;
 }

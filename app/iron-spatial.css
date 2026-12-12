@@ -1,0 +1,284 @@
+/* The room is a rendered scene. Shell copy and actions remain native HTML. */
+.v3-site-shell:has(.iron-public) {
+  --iron-accent: #ff523a;
+  --iron-oxide: #ad2a1d;
+  --iron-edge: #653d33;
+  --iron-black: #110b09;
+}
+.iron-spatial-hero.v3-hero {
+  min-height: clamp(610px, 78svh, 1060px);
+  padding: 2rem clamp(1rem, 5.9vw, 7.5rem) clamp(5.25rem, 8.2vw, 8.5rem);
+  background: #100b0a;
+  container-type: inline-size;
+}
+.iron-spatial-hero::after { content: none; }
+.iron-room {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  display: block;
+  touch-action: pan-y;
+}
+.iron-room[data-room-ready="true"] { cursor: grab; }
+.iron-room[data-room-ready="true"]:active { cursor: grabbing; }
+.iron-room__poster,
+.iron-room__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.iron-room__poster {
+  object-position: var(--iron-room-position, 50% 50%);
+  transform: scale(var(--iron-room-zoom, 1));
+}
+.iron-room[data-room-ready="true"] > .iron-room__poster { opacity: 0; }
+.iron-room:not([data-room-ready="true"]) > .iron-room__canvas { opacity: 0; }
+.iron-spatial-hero .v3-hero-shade {
+  background: linear-gradient(0deg,#100908fc 0%,#120b0ac4 12%,#120b0a44 30%,transparent 53%);
+}
+.iron-spatial-hero .v3-hero-copy { align-self: flex-end; pointer-events: none; width: min(100%, 590px); margin-left: 0; }
+.iron-spatial-hero .v3-hero-copy .v3-actions { pointer-events: auto; }
+.iron-spatial-hero .v3-hero-copy h1 span { animation: none; }
+.iron-spatial-hero:has(.iron-room[data-room-ready="true"]) .v3-hero-copy h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.iron-spatial-hero .v3-hero-copy > p:not(.v3-eyebrow) {
+  margin-block: .5rem .75rem;
+  color: #fff0df;
+}
+.iron-spatial-hero .v3-hero-copy .v3-eyebrow { color: #ff8d72; }
+.iron-spatial-hero .v3-hero-copy small { color: #f1d9ca; }
+.iron-spatial-hero__links {
+  position: absolute;
+  z-index: 3;
+  bottom: clamp(.8rem, 2.4vw, 2rem);
+  right: clamp(1rem, 5.9vw, 7.5rem);
+  display: flex;
+  gap: .5rem;
+  align-items: stretch;
+}
+.iron-spatial-hero__links .v3-hero-route {
+  position: static;
+  min-height: 48px;
+  border: 1px solid #f47b534d;
+  border-left: 3px solid #e95538;
+  background: #1c0c09ed;
+}
+.iron-spatial-hero__card,
+.iron-room__control,
+.iron-room__skip {
+  color: #ffefdf;
+  background: #200c09ed;
+  border: 1px solid #ce6d56;
+  font: 800 .78rem/1.15 var(--font-condensed, Arial, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+.iron-spatial-hero__card { display: grid; place-items: center; padding: .65rem 1rem; text-align: center; text-decoration: none; }
+.iron-spatial-hero__card:hover, .iron-room__control:hover, .iron-room__skip:hover { background: #982c22; }
+.iron-room__control, .iron-room__status {
+  position: absolute;
+  z-index: 3;
+  top: clamp(.8rem, 2vw, 1.4rem);
+}
+.iron-room__control {
+  right: clamp(.8rem, 2vw, 1.4rem);
+  min-height: 44px;
+  padding: .5rem .85rem;
+}
+.iron-room__status {
+  left: clamp(.8rem, 2vw, 1.4rem);
+  color: #ffdabf;
+  background: #100b0ad9;
+  border-left: 2px solid #ef5438;
+  padding: .55rem .7rem;
+  font: 800 .7rem/1.25 var(--font-condensed, Arial, sans-serif);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.iron-room-opening {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  background: #060303;
+  pointer-events: none;
+}
+.iron-room-opening .iron-room__canvas { position: fixed; }
+.iron-room-opening .iron-room__skip {
+  position: absolute;
+  z-index: 2;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: .65rem 1rem;
+  pointer-events: auto;
+}
+.iron-room__boot-skip { display: none; }
+html[data-iron-room-opening="true"] .iron-room__boot-skip {
+  display: block;
+  position: fixed;
+  z-index: 10002;
+  inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) auto;
+  margin: 0;
+  min-height: 44px;
+  padding: .65rem 1rem;
+  color: #ffefdf;
+  background: #200c09;
+  border: 1px solid #ce6d56;
+}
+html[data-iron-room-opening="true"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #070404;
+  pointer-events: none;
+  animation: iron-boot-release 0s linear 5.6s both;
+}
+@keyframes iron-boot-release { to { visibility: hidden; } }
+
+.iron-fight-room {
+  margin: 0 0 1.1rem;
+  border: 1px solid #834333;
+  border-top: 3px solid #f75438;
+  background: #180b09;
+}
+.iron-fight-room__stage {
+  position: relative;
+  height: clamp(410px, 49vw, 665px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #1d0c0a;
+}
+.iron-fight-room__stage > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.iron-fight-room__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  align-content: center;
+  gap: .4rem;
+  text-align: center;
+  padding: 1.2rem 1.2rem 2.2rem;
+  background: repeating-linear-gradient(120deg,#fff0 0 45px,#bf372621 46px 47px), radial-gradient(ellipse at center,#7f271b,#160807 74%);
+  color: #fff1de;
+}
+.iron-fight-room__fallback span {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  font: 950 clamp(8rem, 25vw, 20rem)/.75 var(--font-display);
+  color: #ff694e;
+  letter-spacing: -.09em;
+}
+.iron-fight-room__fallback strong { font: 900 clamp(1.4rem, 3vw, 2.85rem)/.96 var(--font-display); text-transform: uppercase; }
+.iron-fight-room__controls {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  border-top: 1px solid #b87560;
+  background: #713c32;
+}
+.iron-fight-room__controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  min-height: 53px;
+  min-width: 0;
+  padding: .5rem .26rem;
+  background: #251310;
+  color: #ffe9d5;
+  font: 800 .75rem/1.14 var(--font-condensed);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.iron-fight-room__controls button span { color: #ff8064; font: 950 1.22rem/.9 var(--font-display); }
+.iron-fight-room__controls button:hover { background: #5d251d; }
+.iron-fight-room__controls button[aria-pressed="true"] { background: #9f2d21; color: #fff5e7; box-shadow: inset 0 -3px 0 #ff8e70; }
+.iron-fight-room__controls button[aria-pressed="true"] span { color: inherit; }
+.iron-fight-room__selection {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem 1rem;
+  margin: 0;
+  padding: .72rem .85rem;
+  border-top: 1px solid #824838;
+  color: #ffdfca;
+  font: 750 .83rem/1.2 var(--font-condensed);
+  text-transform: uppercase;
+}
+.iron-fight-room__selection strong { color: #ffb099; }
+
+.iron-spatial-hero + .iron-standard {
+  color: #ffe5d0;
+  background: linear-gradient(172deg,#6c271b,#32130f 85%);
+  border-top: 3px solid #e95339;
+  border-bottom: 1px solid #8f4b3a;
+}
+.iron-spatial-hero + .iron-standard .iron-kicker { color: #ffb197; }
+.iron-scout-photo > img, .iron-card-art > img { object-fit: cover; }
+.iron-scout-card {
+  background: #201411;
+  border-color: #785044;
+  box-shadow: 4px 5px 0 #0a0504;
+}
+.iron-scout-card[data-lead="true"] { border-color: #ff523a; }
+.iron-scout-photo { border-bottom: 2px solid #772d24; }
+.iron-scout-copy :is(h3,dd) { color: #fff1df; }
+.iron-board { box-shadow: 7px 9px 0 #421a1580; }
+.iron-discipline[data-selected="true"] { border-color: #ff633d; }
+.iron-card-section { background: linear-gradient(170deg,#32100b 0%,#110909 43%); }
+.iron-card-banner { min-height: clamp(215px, 29vw, 400px); border: 0; border-top: 1px solid #ba5d48; }
+.iron-card-banner h2 { max-width: 16ch; }
+.iron-card-banner-copy { padding-block: clamp(.85rem, 3vw, 2.5rem); }
+.iron-trial-showpiece { background-color: #2a0b08; border-top: 2px solid #bf4531; }
+
+@container (max-width: 700px) {
+  .iron-spatial-hero .v3-hero-copy > p:not(.v3-eyebrow) { font-size: .98rem; }
+}
+@media(max-width: 700px) {
+  .iron-spatial-hero.v3-hero {
+    min-height: clamp(540px, 69svh, 640px);
+    padding: 1rem 1rem 4.8rem;
+  }
+  .iron-spatial-hero .v3-hero-shade {
+    background: linear-gradient(0deg,#140a08fa 4%,#140a08cd 21%,#150e0a40 40%,transparent 66%);
+  }
+  .iron-spatial-hero .v3-hero-copy .v3-eyebrow { font-size: .7rem; letter-spacing: .1em; }
+  .iron-spatial-hero__links { left: 1rem; right: 1rem; bottom: .65rem; }
+  .iron-spatial-hero__links .v3-hero-route {
+    left: auto;
+    right: auto;
+    flex: 1;
+    display: grid;
+    gap: .12rem;
+    min-width: 0;
+    font-size: .72rem;
+    padding: .46rem .6rem;
+  }
+  .iron-spatial-hero__links .v3-hero-route span { font-size: .64rem; }
+  .iron-spatial-hero__card { min-width: 80px; font-size: .68rem; padding-inline: .48rem; }
+  .iron-room__status { font-size: .72rem; padding: .45rem .48rem; }
+  .iron-fight-room__stage { height: clamp(370px, 122vw, 480px); }
+  .iron-fight-room__controls { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .iron-fight-room__controls button { min-height: 46px; }
+  .iron-fight-room__selection { display: grid; padding-inline: .58rem; }
+  .iron-card-banner { min-height: 250px; }
+}

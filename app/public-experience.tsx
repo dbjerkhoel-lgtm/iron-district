@@ -3,8 +3,7 @@
 
 import Image from "next/image";
 import {useEffect, useState} from "react";
-import {HeroDepth} from "@/components/iron-motion";
-import {IronIntro} from "@/components/iron-intro";
+import {IronRoom} from "@/components/iron-room";
 import {useDemo, type ImageFraming} from "./demo-context";
 import {PublicShell, TrialFlow} from "./public-pages";
 import {CoachFiles, FighterFiles, IronDisciplines, IronFightCard, IronTonight, ironProgramOrder} from "./iron-home-beats";
@@ -23,12 +22,14 @@ export default function PublicExperience(){
  const title=content.heroTitle==="BUILT THROUGH DISCIPLINE." ? ["Built through", "discipline."] : [content.heroTitle];
  return <PublicShell active="/">
   <div className="iron-public">
-  <IronIntro heroImage={content.heroImage}/>
-  <section className="v3-hero iron-hero">
-    <HeroDepth src={content.heroImage} framing={content.heroFraming} alt="Adult athletes training inside a fictional industrial combat gym"/>
+  <section className="v3-hero iron-hero iron-spatial-hero">
+    <IronRoom src={content.heroImage} framing={content.heroFraming} title={content.heroTitle} alt="Adult athletes training inside a fictional industrial combat gym" intro/>
     <div className="v3-hero-shade"/>
     <div className="v3-hero-copy"><p className="v3-eyebrow">{content.heroEyebrow}</p><h1 aria-label={content.heroTitle}>{title.map(line=><span key={line}>{line}</span>)}</h1><p>{content.heroCopy}</p><div className="v3-actions"><a className="v3-button ghost" href="/programs">{content.ctaText}</a><TrialFlow label="Book a Trial" treatment="venom"/></div><small>Trial requests are demonstrations only. No class spot is reserved.</small></div>
-    <a className="v3-hero-route" href="/schedule"><span>Tonight at the District</span><strong>Explore the weekly schedule</strong></a>
+    <div className="iron-spatial-hero__links">
+      {featuredEvent && content.visibleSections.includes("events") && <a className="iron-spatial-hero__card" href="#fight-card">Fight card</a>}
+      <a className="v3-hero-route" href="/schedule"><span>Tonight at the District</span><strong>Explore the weekly schedule</strong></a>
+    </div>
   </section>
   <section className="iron-standard"><p className="iron-kicker">The standard</p><h2>{content.introTitle}</h2><p>{content.introCopy}</p></section>
   {content.visibleSections.includes("programs")&&<IronDisciplines items={ironProgramOrder(state.programs,content.featuredIds)} initialId={content.featuredId}/>}
