@@ -6,9 +6,11 @@ import type {ImageFraming} from "@/app/demo-context";
 
 const phoneWidth = "(max-width: 700px)";
 const posterTiming = {elementtiming: "iron-hero-poster"};
-// Mixkit Stock Video Free License. https://mixkit.co/free-stock-video/man-bandaging-his-hand-before-boxing-4596/
-const desktop = "/iron-wraps-desktop";
-const mobile = "/iron-wraps-mobile";
+// Both clips are under the Pexels License (https://www.pexels.com/license/).
+// Игорь Сафонов — https://www.pexels.com/video/intense-boxing-training-in-smoky-gym-34425523/
+// cottonbro studio — https://www.pexels.com/video/falling-tiny-white-dust-particles-on-black-background-9665234/
+const desktop = "/iron-heavy-bag-desktop";
+const mobile = "/iron-heavy-bag-mobile";
 
 function FilmPlayback() {
   const element = useRef<HTMLVideoElement>(null);
