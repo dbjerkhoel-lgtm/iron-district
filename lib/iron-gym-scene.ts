@@ -243,8 +243,8 @@ function buildIronRoomMeshes(): IronMesh[] {
 
   // Heavy bags frame the view at multiple depths. Bodies stay separate for subtle pivot motion.
   const bags = [
-    { x: -1.62, z: 2.75, top: 4.66, length: 2.42, radius: 0.58, phase: 0.1, amplitude: 0.035 },
-    { x: 1.78, z: 2.25, top: 4.78, length: 2.55, radius: 0.61, phase: 2.2, amplitude: 0.028 },
+    { x: -2.53, z: 2.75, top: 4.66, length: 2.42, radius: 0.58, phase: 0.1, amplitude: 0.035 },
+    { x: 2.84, z: 2.25, top: 4.78, length: 2.55, radius: 0.61, phase: 2.2, amplitude: 0.028 },
     { x: -2.8, z: -2.9, top: 4.72, length: 2.45, radius: 0.58, phase: 4.1, amplitude: 0.022 },
     { x: -3.55, z: -8.25, top: 4.62, length: 2.2, radius: 0.53, phase: 1.35, amplitude: 0.018 },
   ];
