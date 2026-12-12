@@ -34,8 +34,6 @@
   isolation: isolate;
   background: #16120e;
 }
-.iron-hero .iron-depth { z-index: 0; }
-.iron-hero .iron-depth__tilt { top: .7rem; bottom: auto; }
 .iron-hero::after {
   content: ""; position: absolute; z-index: 1; inset: 0; opacity: .22; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.26' filter='url(%23g)'/%3E%3C/svg%3E") repeat;
@@ -59,9 +57,8 @@
 }
 .iron-hero .v3-hero-copy h1 span {
   display: block; color: #fbf1e1; -webkit-text-stroke: 0;
-  animation: iron-poster-land .62s cubic-bezier(.12,.86,.24,1) both;
 }
-.iron-hero .v3-hero-copy h1 span + span { color: #ec7655; animation-delay: .12s; }
+.iron-hero .v3-hero-copy h1 span + span { color: #ec7655; }
 .iron-hero .v3-eyebrow { color: #ffbb94; font-size: .77rem; }
 .iron-hero .v3-hero-copy > p:not(.v3-eyebrow) { color: #f2eadd; max-width: 41ch; }
 .iron-hero .v3-hero-copy small { color: #ddcdba; }
@@ -70,11 +67,6 @@
   background: #1a1511ec; border-left: 3px solid #cf533a; color: #f4ebdc;
 }
 .iron-hero .v3-hero-route span { color: #f29a7d; }
-@keyframes iron-poster-land {
-  from { opacity: 0; transform: translateY(-.32em) scaleY(1.13); }
-  69% { opacity: 1; transform: translateY(.035em) scaleY(.96); }
-  to { opacity: 1; transform: none; }
-}
 
 .iron-standard {
   display: grid; grid-template-columns: minmax(6rem,.5fr) minmax(0,1.45fr) minmax(0,1fr);

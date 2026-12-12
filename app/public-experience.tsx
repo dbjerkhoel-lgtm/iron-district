@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import {useEffect, useState} from "react";
-import {IronRoom} from "@/components/iron-room";
+import {GymFilm} from "@/components/gym-film";
 import {useDemo, type ImageFraming} from "./demo-context";
 import {PublicShell, TrialFlow} from "./public-pages";
 import {CoachFiles, FighterFiles, IronDisciplines, IronFightCard, IronTonight, ironProgramOrder} from "./iron-home-beats";
@@ -23,7 +23,7 @@ export default function PublicExperience(){
  return <PublicShell active="/">
   <div className="iron-public">
   <section className="v3-hero iron-hero iron-spatial-hero">
-    <IronRoom src={content.heroImage} framing={content.heroFraming} title={content.heroTitle} alt="Adult athletes training inside a fictional industrial combat gym" intro/>
+    <GymFilm image={content.heroImage} framing={content.heroFraming}/>
     <div className="v3-hero-shade"/>
     <div className="v3-hero-copy"><p className="v3-eyebrow">{content.heroEyebrow}</p><h1 aria-label={content.heroTitle}>{title.map(line=><span key={line}>{line}</span>)}</h1><p>{content.heroCopy}</p><div className="v3-actions"><a className="v3-button ghost" href="/programs">{content.ctaText}</a><TrialFlow label="Book a Trial" treatment="venom"/></div><small>Trial requests are demonstrations only. No class spot is reserved.</small></div>
     <div className="iron-spatial-hero__links">
