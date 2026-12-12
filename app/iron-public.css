@@ -174,7 +174,7 @@
 .iron-bout[data-main="true"] .iron-corner { grid-template-columns: 55% minmax(0,1fr); gap: clamp(.7rem, 2vw, 2rem); padding: .65rem 2rem .65rem .65rem; }
 .iron-bout[data-main="true"] .iron-corner:nth-child(2) { grid-template-columns: minmax(0,1fr) 55%; padding: .65rem .65rem .65rem 2rem; }
 .iron-bout[data-main="true"] .iron-corner-photo { aspect-ratio: 1.4; }
-.iron-bout[data-main="true"] .iron-corner h3 { font-size: clamp(1.65rem, 4.3vw, 4rem); }
+.iron-bout[data-main="true"] .iron-corner h3 { font-size: clamp(1.45rem, 3vw, 3rem); }
 .iron-bout[data-main="true"] .iron-corner dd { font-size: .94rem; }
 .iron-versus { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%,-50%); background: #642b21; border: 1px solid #d17655; color: #fff2e2; padding: .3rem; font: 900 .72rem/1 var(--font-display); pointer-events: none; }
 .iron-bout footer { padding: .45rem .8rem; border-top: 1px solid #5e4a3d; color: #e4c6b0; font-size: .75rem; }
