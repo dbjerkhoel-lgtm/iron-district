@@ -192,13 +192,36 @@ function buildIronRoomMeshes(): IronMesh[] {
     batches.set(material, batch);
   };
 
-  // Concrete shell. The open front means the first-person camera begins physically inside the room.
+  // Concrete shell, with a second training bay behind the first-person position.
   add("floor", boxGeometry([0, -0.14, -1], [16.4, 0.28, 22.5]));
   add("wall", boxGeometry([0, 3.15, -12.15], [16.4, 6.5, 0.3]));
   add("wall", boxGeometry([-8.15, 3.15, -1], [0.3, 6.5, 22.5]));
   add("wall", boxGeometry([8.15, 3.15, -1], [0.3, 6.5, 22.5]));
   add("wall", boxGeometry([0, 6.45, -1], [16.4, 0.24, 22.5]));
   add("wallWarm", boxGeometry([0, 1.15, -11.96], [16, 2.3, 0.08]));
+  add("floor", boxGeometry([0, -0.14, 13.25], [16.4, 0.28, 6]));
+  add("wall", boxGeometry([0, 6.45, 13.25], [16.4, 0.24, 6]));
+  add("wall", boxGeometry([0, 3.15, 16.1], [16.4, 6.5, 0.3]));
+  add("wallWarm", boxGeometry([0, 1.15, 15.92], [16, 2.3, 0.08]));
+  for (const side of [-1, 1]) {
+    add("wall", boxGeometry([side * 8.15, 3.15, 13.25], [0.3, 6.5, 6]));
+    add("wallWarm", boxGeometry([side * 7.96, 1.15, 12.62], [0.08, 2.3, 6.6]));
+    add("redSteel", boxGeometry([side * 7.89, 2.35, 12.62], [0.11, 0.085, 6.6]));
+    for (const z of [10, 13.2, 15.4]) {
+      add("wornSteel", boxGeometry([side * 7.75, 3.02, z], [0.36, 6.05, 0.47]));
+    }
+    add("mat", boxGeometry([side * 4.2, 0.04, 13.15], [5.85, 0.08, 4.25]));
+    add("steel", boxGeometry([side * 6.72, 0.58, 13.3], [1.4, 1.16, 3.25]));
+    add("wallWarm", boxGeometry([side * 6.72, 1.19, 13.3], [1.45, 0.12, 3.26]));
+  }
+  add("wornSteel", boxGeometry([0, 5.72, 12.9], [15.6, 0.28, 0.38]));
+  add("steel", boxGeometry([0, 1.82, 15.84], [3.55, 3.64, 0.18]));
+  add("redSteel", boxGeometry([0, 3.66, 15.74], [3.65, 0.13, 0.13]));
+  for (const x of [-0.95, 0.95]) {
+    add("wornSteel", boxGeometry([x, 1.82, 15.69], [0.13, 3.63, 0.16]));
+    add("steel", boxGeometry([x, 2.52, 15.62], [0.38, 0.64, 0.1]));
+    add("lightCool", boxGeometry([x, 2.52, 15.55], [0.30, 0.50, 0.035]));
+  }
 
   // Worn slabs and irregular repaired seams distinguish the concrete walking surface.
   for (let row = 0; row < 5; row += 1) {
@@ -290,7 +313,7 @@ function buildIronRoomMeshes(): IronMesh[] {
   }
 
   // Pendant fixtures and translucent shaft volumes give the dark ceiling readable scale.
-  const fixtures: readonly IronVec3[] = [[-3.7, 5.15, 5.6], [2.2, 5.18, 3], [-2.2, 5.16, -2.4], [4.3, 5.18, -7.3]];
+  const fixtures: readonly IronVec3[] = [[-3.7, 5.15, 5.6], [2.2, 5.18, 3], [-2.2, 5.16, -2.4], [4.3, 5.18, -7.3], [-4.1, 4.85, 12.6], [4.1, 4.85, 12.6]];
   fixtures.forEach(([x, y, z], index) => {
     add("steel", cylinderGeometry([x, y, z], [x, 6.18, z], 0.035, 8));
     add("steel", cylinderGeometry([x, y - 0.16, z], [x, y + 0.02, z], 0.34, 12));
@@ -315,7 +338,7 @@ function buildIronRoomMeshes(): IronMesh[] {
 export const ironRoomMeshes: readonly IronMesh[] = buildIronRoomMeshes();
 
 export const ironGymScene = {
-  bounds: { min: [-8.3, -0.3, -12.4] as IronVec3, max: [8.3, 6.6, 10.3] as IronVec3 },
+  bounds: { min: [-8.3, -0.3, -12.4] as IronVec3, max: [8.3, 6.6, 16.3] as IronVec3 },
   camera: { position: [0, 1.7, 8] as IronVec3, target: [0, 1.55, -4] as IronVec3, fov: 67, near: 0.08, far: 42 },
   mobileCamera: { position: [-0.15, 1.68, 8.45] as IronVec3, target: [0.15, 1.58, -4.45] as IronVec3, fov: 72 },
   poster: { position: [-2.35, 3.36, -11.78] as IronVec3, size: [2.42, 2.94] as IronVec2 },
