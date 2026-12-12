@@ -1,7 +1,9 @@
+import {gymContactBounds, gymFragment, gymMaterialTiles, makeGymContactMap, type IronContactShadow, type IronFixture} from "./iron-gym-shaders";
+
 export type Vec3 = readonly [number, number, number];
 export type IronMaterial = {
   color: Vec3;
-  kind?: "plain" | "concrete" | "metal" | "bag" | "floor" | "net" | "emissive" | "poster";
+  kind?: "plain" | "concrete" | "metal" | "bag" | "floor" | "net" | "emissive" | "poster" | "leather" | "canvas" | "rubber" | "paint";
   opacity?: number;
   roughness?: number;
   metalness?: number;
@@ -42,6 +44,7 @@ type RenderOptions = {
   density?: number;
   lightPosition?: Vec3;
   lightColor?: Vec3;
+  lights?: readonly IronFixture[];
 };
 
 export type IronDrawable = {
@@ -62,14 +65,17 @@ export type IronParticles = {
   size?: number;
   lifetime?: number;
   color?: Vec3;
+  sizeVariation?: number;
+  brightnessVariation?: number;
 };
 
 type ParticleEmitter = { origin: Vec3; startTime: number; visible: boolean; remove: () => void };
 
 const zero: Vec3 = [0, 0, 0];
 const one: Vec3 = [1, 1, 1];
+const whitePixel = new Uint8Array([255,255,255,255]);
 const fallbackMaterial: IronMaterial = { color: [.42, .4, .36] };
-const kinds = { plain: 0, concrete: 1, metal: 2, bag: 3, floor: 4, net: 5, emissive: 6, poster: 7 };
+const kinds = { plain: 0, concrete: 1, metal: 2, bag: 3, floor: 4, net: 5, emissive: 6, poster: 7, leather: 8, canvas: 9, rubber: 10, paint: 11 };
 
 const vertexCode = `
   attribute vec3 aPosition;
@@ -184,7 +190,10 @@ const particleVertex = `
   uniform float uParticleSize;
   uniform float uPixelHeight;
   uniform float uBurst;
+  uniform float uSizeVariation;
+  uniform float uBrightnessVariation;
   varying float vAlpha;
+  varying float vBrightness;
   void main() {
     float offset = aSize * 19.;
     float age = max(uSeconds,0.) / uLifetime;
@@ -205,7 +214,9 @@ const particleVertex = `
     }
     vec4 projected = uProjectionView * vec4(pos,1.);
     gl_Position = projected;
-    gl_PointSize = clamp(uParticleSize * uPixelHeight / max(projected.w,1.) * (.36 + aSize), 1., 17.);
+    float particleGrain = .36 + aSize + uSizeVariation*(aSeed.z*aSeed.z-.33);
+    gl_PointSize = clamp(uParticleSize * uPixelHeight / max(projected.w,1.) * particleGrain, 1., 17.);
+    vBrightness = 1.+uBrightnessVariation*(aSeed.x*aSeed.x*1.7-.38);
   }
 `;
 
@@ -213,9 +224,10 @@ const particleFragment = `
   precision mediump float;
   uniform vec3 uColor;
   varying float vAlpha;
+  varying float vBrightness;
   void main() {
     float strength = (1. - smoothstep(.02,.5,length(gl_PointCoord-.5))) * vAlpha;
-    gl_FragColor = vec4(uColor,strength);
+    gl_FragColor = vec4(uColor*vBrightness,strength);
   }
 `;
 
@@ -322,7 +334,7 @@ type Program = {
   attribute: (name: string) => number;
 };
 
-function createProgram(gl: WebGLRenderingContext, vertexSource: string, fragmentSource: string): Program {
+function createProgram(gl: WebGLRenderingContext, vertexSource: string, fragmentSource: string, deferred = false): Program {
   const shaders: WebGLShader[] = [];
   const program = gl.createProgram();
   if (!program) throw new Error("WebGL program allocation failed");
@@ -334,11 +346,11 @@ function createProgram(gl: WebGLRenderingContext, vertexSource: string, fragment
       shaders.push(shader);
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "WebGL compilation failed");
+      if (!deferred && !gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "WebGL compilation failed");
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "WebGL linking failed");
+    if (!deferred && !gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "WebGL linking failed");
   } catch (error) {
     gl.deleteProgram(program);
     throw error;
@@ -360,18 +372,20 @@ function createProgram(gl: WebGLRenderingContext, vertexSource: string, fragment
   };
 }
 
-type DrawRecord = { state: IronDrawable; material: IronMaterial; buffer: WebGLBuffer; index?: WebGLBuffer; count: number; indexType: number; motion?: IronMesh["motion"] };
+type DrawRecord = { state: IronDrawable; material: IronMaterial; buffer: WebGLBuffer; index?: WebGLBuffer; vao?: WebGLVertexArrayObjectOES; count: number; indexType: number; motion?: IronMesh["motion"] };
 type EmitterRecord = { state: ParticleEmitter; spec: IronParticles; buffer: WebGLBuffer; count: number };
 
-export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: Record<string, IronMaterial> = {}) {
+export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: Record<string, IronMaterial> = {}, {gym = false} = {}) {
   const context = canvas.getContext("webgl", {alpha: false, antialias: false, depth: true, powerPreference: "low-power"});
   if (!context) return null;
   const gl = context;
+  const parallelCompiler = gym ? gl.getExtension("KHR_parallel_shader_compile") : null;
+  let programState: "pending" | "ready" | "failed" = parallelCompiler ? "pending" : "ready";
   let surfaces: Program;
   let particles: Program;
   try {
-    surfaces = createProgram(gl, vertexCode, fragmentCode);
-    particles = createProgram(gl, particleVertex, particleFragment);
+    surfaces = createProgram(gl, vertexCode, gym ? gymFragment : fragmentCode,Boolean(parallelCompiler));
+    particles = createProgram(gl, particleVertex, particleFragment,Boolean(parallelCompiler));
   } catch {
     return null;
   }
@@ -379,16 +393,27 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
   const drawables = new Set<DrawRecord>();
   const emitters = new Set<EmitterRecord>();
   const sourceTextures = new Map<TexImageSource | string, WebGLTexture>();
+  const vertexArrays = gym ? gl.getExtension("OES_vertex_array_object") : null;
   const white = gl.createTexture();
   if (!white) return null;
   gl.bindTexture(gl.TEXTURE_2D, white);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, whitePixel);
   let disposed = false;
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-  function textureFor(source: TexImageSource | string) {
+  function programStatus() {
+    if (programState !== "pending" || !parallelCompiler) return programState;
+    if (gl.isContextLost()) return "failed";
+    const completion = parallelCompiler.COMPLETION_STATUS_KHR;
+    if (!gl.getProgramParameter(surfaces.program,completion) || !gl.getProgramParameter(particles.program,completion)) return "pending";
+    programState = gl.getProgramParameter(surfaces.program,gl.LINK_STATUS)
+      && gl.getProgramParameter(particles.program,gl.LINK_STATUS) ? "ready" : "failed";
+    return programState;
+  }
+
+  function textureFor(source: TexImageSource | string, initial = whitePixel) {
     const known = sourceTextures.get(source);
     if (known) return known;
     const texture = gl.createTexture();
@@ -399,7 +424,7 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, initial);
     const upload = (picture: TexImageSource) => {
       if (disposed || gl.isContextLost()) return;
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -418,6 +443,15 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
       image.src = source;
     } else upload(source);
     return texture;
+  }
+
+  const gymAtlas = gym ? textureFor("/iron-gym-materials.webp",new Uint8Array([132,128,128,255])) : null;
+  let contactMap: WebGLTexture | null = null;
+
+  function setContacts(shadows: readonly IronContactShadow[]) {
+    if (!gym || !shadows.length) return;
+    const sheet = makeGymContactMap(shadows);
+    if (sheet) contactMap = textureFor(sheet);
   }
 
   function materialFor(input: IronMesh["material"]) {
@@ -442,6 +476,8 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
       interleaved[offset + 6] = mesh.uv?.[i * 2] ?? 0;
       interleaved[offset + 7] = mesh.uv?.[i * 2 + 1] ?? 0;
     }
+    const vao = vertexArrays?.createVertexArrayOES() ?? undefined;
+    if (vao) vertexArrays?.bindVertexArrayOES(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, interleaved, gl.STATIC_DRAW);
     let index: WebGLBuffer | undefined;
@@ -455,6 +491,15 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mesh.indices), gl.STATIC_DRAW);
       } else gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.indices), gl.STATIC_DRAW);
     }
+    if (vao) {
+      for (const [name,size,offset] of [["aPosition",3,0],["aNormal",3,12],["aUv",2,24]] as const) {
+        const location = surfaces.attribute(name);
+        if (location < 0) continue;
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location,size,gl.FLOAT,false,32,offset);
+      }
+      vertexArrays?.bindVertexArrayOES(null);
+    }
 
     const material = materialFor(mesh.material);
     if (material.texture) textureFor(material.texture);
@@ -464,9 +509,10 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
         if (!drawables.delete(record)) return;
         gl.deleteBuffer(buffer);
         if (index) gl.deleteBuffer(index);
+        if (vao) vertexArrays?.deleteVertexArrayOES(vao);
       },
     };
-    const record = { state, buffer, index, material, indexType, count: mesh.indices?.length ?? vertices, motion: mesh.motion };
+    const record = { state, buffer, index, vao, material, indexType, count: mesh.indices?.length ?? vertices, motion: mesh.motion };
     drawables.add(record);
     return state;
   }
@@ -557,10 +603,17 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
     enabled.clear();
   }
 
-  function draw({ state, material, buffer, index, count, indexType, motion }: DrawRecord, seconds: number) {
+  const swingMatrices = new Map<NonNullable<IronMesh["motion"]>,Float32Array>();
+
+  function draw({ state, material, buffer, index, vao, count, indexType, motion }: DrawRecord, seconds: number) {
     const transform = model(state.position, state.rotation, state.scale);
-    gl.uniformMatrix4fv(surfaces.uniform("uModel"), false, motion ? multiply(transform, swingModel(motion,seconds)) : transform);
-    vector(surfaces,"uNormalScale",[1/(state.scale[0]**2 || 1),1/(state.scale[1]**2 || 1),1/(state.scale[2]**2 || 1)]);
+    let swing = motion ? swingMatrices.get(motion) : undefined;
+    if (motion && !swing) {
+      swing = swingModel(motion,seconds);
+      swingMatrices.set(motion,swing);
+    }
+    gl.uniformMatrix4fv(surfaces.uniform("uModel"), false, swing ? transform === identity ? swing : multiply(transform,swing) : transform);
+    vector(surfaces,"uNormalScale",state.scale === one ? one : [1/(state.scale[0]**2 || 1),1/(state.scale[1]**2 || 1),1/(state.scale[2]**2 || 1)]);
     vector(surfaces,"uColor",material.color);
     scalar(surfaces,"uOpacity",(material.opacity ?? 1) * state.opacity);
     scalar(surfaces,"uKind",kinds[material.kind ?? "plain"]);
@@ -569,21 +622,27 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
     const emission = material.emissive;
     vector(surfaces,"uEmissive",typeof emission === "number" ? [emission,emission,emission] : emission ?? zero);
     scalar(surfaces,"uUseTexture",material.texture ? 1 : 0);
+    if (gym) vector(surfaces,"uGymTile",gymMaterialTiles[material.kind ?? "plain"]);
     gl.bindTexture(gl.TEXTURE_2D,material.texture ? textureFor(material.texture) : white);
-    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    attribute(surfaces,"aPosition",3,32,0);
-    attribute(surfaces,"aNormal",3,32,12);
-    attribute(surfaces,"aUv",2,32,24);
-    if (index) {
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);
-      gl.drawElements(gl.TRIANGLES,count,indexType,0);
-    } else gl.drawArrays(gl.TRIANGLES,0,count);
+    if (vao) vertexArrays?.bindVertexArrayOES(vao);
+    else {
+      if (vertexArrays) vertexArrays.bindVertexArrayOES(null);
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      attribute(surfaces,"aPosition",3,32,0);
+      attribute(surfaces,"aNormal",3,32,12);
+      attribute(surfaces,"aUv",2,32,24);
+      if (index) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);
+    }
+    if (index) gl.drawElements(gl.TRIANGLES,count,indexType,0);
+    else gl.drawArrays(gl.TRIANGLES,0,count);
   }
 
   return {
     add,
     addStatic,
     addParticles,
+    setContacts,
+    programStatus,
     resize(width: number, height: number, { density = 1, maxPixels = 620000 } = {}) {
       if (!(width > 0 && height > 0)) return;
       const scale = Math.min(density,Math.sqrt(maxPixels/(width*height)));
@@ -601,6 +660,7 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
       gl.clearColor(...background,1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(surfaces.program);
+      swingMatrices.clear();
       gl.uniformMatrix4fv(surfaces.uniform("uProjectionView"),false,projectionView);
       vector(surfaces,"uCamera",camera.eye);
       vector(surfaces,"uFog",fog);
@@ -608,14 +668,32 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
       vector(surfaces,"uLightColor",options.lightColor ?? [1.18,1.025,.86]);
       scalar(surfaces,"uAmbient",options.ambient ?? .41);
       scalar(surfaces,"uFogDensity",options.density ?? .0025);
+      if (gym) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D,gymAtlas);
+        gl.uniform1i(surfaces.uniform("uGymMaterials"),1);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D,contactMap ?? white);
+        gl.uniform1i(surfaces.uniform("uContacts"),2);
+        gl.uniform4f(surfaces.uniform("uContactBounds"),...gymContactBounds);
+        scalar(surfaces,"uHasContacts",contactMap ? 1 : 0);
+        for (let index = 0; index < 4; index++) {
+          const lamp = options.lights?.[index];
+          gl.uniform4f(surfaces.uniform(`uFixtures[${index}]`),...(lamp?.position ?? zero),lamp ? 1/(lamp.range*lamp.range) : 0);
+          vector(surfaces,`uFixtureColor[${index}]`,lamp?.color ?? zero);
+        }
+      }
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform1i(surfaces.uniform("uTexture"),0);
       const translucent: DrawRecord[] = [];
+      const roomShell: DrawRecord[] = [];
       for (const record of drawables) {
         if (!record.state.visible) continue;
         if (record.material.texture || (record.material.opacity ?? 1) * record.state.opacity < .999) translucent.push(record);
+        else if (gym && (record.material.kind === "concrete" || record.material.kind === "floor" || record.material.kind === "paint" || record.material.kind === "rubber")) roomShell.push(record);
         else draw(record,seconds);
       }
+      for (const record of roomShell) draw(record,seconds);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       function distance(record: DrawRecord) {
@@ -624,6 +702,7 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
       }
       translucent.sort((a,b)=>distance(b)-distance(a));
       for (const record of translucent) draw(record,seconds);
+      vertexArrays?.bindVertexArrayOES(null);
       resetAttributes();
       gl.useProgram(particles.program);
       gl.uniformMatrix4fv(particles.uniform("uProjectionView"),false,projectionView);
@@ -640,6 +719,8 @@ export function createIronRenderer(canvas: HTMLCanvasElement, materialLibrary: R
         scalar(particles,"uParticleSize",spec.size ?? .04);
         scalar(particles,"uPixelHeight",canvas.height);
         scalar(particles,"uBurst",spec.style === "burst" ? 1 : 0);
+        scalar(particles,"uSizeVariation",spec.sizeVariation ?? 0);
+        scalar(particles,"uBrightnessVariation",spec.brightnessVariation ?? 0);
         gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
         attribute(particles,"aSeed",3,16,0);
         attribute(particles,"aSize",1,16,12);

@@ -5,7 +5,7 @@ export type IronMaterial = {
   color: IronVec3;
   roughness?: number;
   metalness?: number;
-  kind?: "concrete" | "metal" | "bag" | "floor" | "net" | "emissive";
+  kind?: "concrete" | "metal" | "bag" | "floor" | "net" | "emissive" | "canvas" | "rubber" | "paint" | "leather";
   texture?: string;
   emissive?: IronVec3;
   opacity?: number;
@@ -70,6 +70,11 @@ export const ironRoomMaterials = {
   lightCool: { color: [0.82, 0.86, 0.82], emissive: [0.7, 0.76, 0.7], roughness: 0.18, kind: "emissive" },
   lightShaft: { color: [0.94, 0.72, 0.46], emissive: [0.035, 0.02, 0.008], opacity: 0.018, doubleSided: true, kind: "emissive" },
   poster: { color: [0.82, 0.77, 0.67], roughness: 0.82, kind: "concrete", texture: "/og.png" },
+  canvas: { color: [0.22, 0.19, 0.155], roughness: 0.9, metalness: 0, kind: "canvas", repeat: [4, 4] },
+  rubber: { color: [0.075, 0.082, 0.08], roughness: 0.93, metalness: 0, kind: "rubber" },
+  paint: { color: [0.32, 0.055, 0.035], roughness: 0.82, metalness: 0.05, kind: "paint" },
+  leather: { color: [0.105, 0.075, 0.055], roughness: 0.73, metalness: 0, kind: "leather" },
+  redLeather: { color: [0.48, 0.035, 0.022], roughness: 0.76, metalness: 0, kind: "leather" },
 } as const satisfies Record<string, IronMaterial>;
 
 function emptyGeometry(): Geometry {
@@ -173,6 +178,100 @@ function cylinderGeometry(start: IronVec3, end: IronVec3, radius: number, segmen
   return g;
 }
 
+function latheGeometry(
+  center: IronVec3,
+  profile: readonly (readonly [height: number, radius: number])[],
+  segments = 18,
+): Geometry {
+  const g = emptyGeometry();
+  for (let row = 0; row < profile.length; row += 1) {
+    const [height, radius] = profile[row];
+    const previous = profile[Math.max(0, row - 1)];
+    const next = profile[Math.min(profile.length - 1, row + 1)];
+    const slope = (next[1] - previous[1]) / Math.max(0.001, next[0] - previous[0]);
+    for (let segment = 0; segment <= segments; segment += 1) {
+      const angle = segment / segments * Math.PI * 2;
+      const x = Math.cos(angle);
+      const z = Math.sin(angle);
+      const normal = v3.normalize([x, -slope, z]);
+      g.positions.push(center[0] + x * radius, center[1] + height, center[2] + z * radius);
+      g.normals.push(...normal);
+      g.uv.push(segment / segments, row / Math.max(1, profile.length - 1));
+      if (row === profile.length - 1 || segment === segments) continue;
+      const a = row * (segments + 1) + segment;
+      const b = a + segments + 1;
+      g.indices.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+  return g;
+}
+
+function chainLinkGeometry(
+  center: IronVec3,
+  planeNormal: IronVec3,
+  halfWidth = 0.052,
+  halfHeight = 0.09,
+  tube = 0.014,
+  segments = 10,
+  tubeSegments = 4,
+): Geometry {
+  const g = emptyGeometry();
+  const normal = v3.normalize(planeNormal);
+  const vertical: IronVec3 = [0, 1, 0];
+  const horizontal = v3.normalize(v3.cross(vertical, normal));
+  for (let segment = 0; segment <= segments; segment += 1) {
+    const angle = segment / segments * Math.PI * 2;
+    const outward = v3.normalize(v3.add(v3.scale(horizontal, Math.cos(angle)), v3.scale(vertical, Math.sin(angle))));
+    const curve = v3.add(center, v3.add(v3.scale(horizontal, Math.cos(angle) * halfWidth), v3.scale(vertical, Math.sin(angle) * halfHeight)));
+    for (let side = 0; side <= tubeSegments; side += 1) {
+      const sideAngle = side / tubeSegments * Math.PI * 2;
+      const radial = v3.normalize(v3.add(v3.scale(outward, Math.cos(sideAngle)), v3.scale(normal, Math.sin(sideAngle))));
+      const point = v3.add(curve, v3.scale(radial, tube));
+      g.positions.push(...point);
+      g.normals.push(...radial);
+      g.uv.push(segment / segments, side / tubeSegments);
+      if (segment === segments || side === tubeSegments) continue;
+      const a = segment * (tubeSegments + 1) + side;
+      const b = a + tubeSegments + 1;
+      g.indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  return g;
+}
+
+function chainRunGeometry(start: IronVec3, end: IronVec3): Geometry {
+  const distance = v3.length(v3.sub(end, start));
+  const links = Math.max(2, Math.ceil(distance / 0.14));
+  const parts: Geometry[] = [];
+  for (let index = 0; index < links; index += 1) {
+    const amount = (index + 0.5) / links;
+    const center = v3.add(start, v3.scale(v3.sub(end, start), amount));
+    parts.push(chainLinkGeometry(center, index % 2 ? [1, 0, 0] : [0, 0, 1]));
+  }
+  return mergeGeometry(parts);
+}
+
+function heavyBagGeometry(x: number, z: number, bottom: number, top: number, radius: number): Geometry {
+  const height = top - bottom;
+  const parts: Geometry[] = [
+    latheGeometry([x, bottom, z], [
+      [0, radius * 0.58], [height * 0.045, radius * 0.88], [height * 0.11, radius],
+      [height * 0.82, radius], [height * 0.92, radius * 0.93], [height, radius * 0.62],
+    ], 20),
+    cylinderGeometry([x, bottom + height * 0.11, z], [x, bottom + height * 0.14, z], radius * 1.012, 20),
+    cylinderGeometry([x, bottom + height * 0.84, z], [x, bottom + height * 0.87, z], radius * 1.012, 20),
+  ];
+  for (const angle of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    const seamX = x + Math.cos(angle) * radius * 1.006;
+    const seamZ = z + Math.sin(angle) * radius * 1.006;
+    parts.push(beamGeometry([seamX, bottom + height * 0.15, seamZ], [seamX, bottom + height * 0.83, seamZ], 0.016, 0.011));
+  }
+  for (const offset of [-0.27, 0.27]) {
+    parts.push(beamGeometry([x + offset, top - 0.05, z], [x + offset * 0.62, top + 0.47, z], 0.075, 0.035));
+  }
+  return mergeGeometry(parts);
+}
+
 function mergeGeometry(items: Geometry[]): Geometry {
   const merged = emptyGeometry();
   for (const item of items) {
@@ -251,16 +350,31 @@ function buildIronRoomMeshes(): IronMesh[] {
 
   // Boxing ring on the right midground, leaving a navigable central sightline.
   add("steel", boxGeometry([3.85, 0.23, -5.1], [6.45, 0.46, 6.2]));
-  add("mat", boxGeometry([3.85, 0.51, -5.1], [6.05, 0.12, 5.8]));
+  add("canvas", boxGeometry([3.85, 0.51, -5.1], [6.05, 0.12, 5.8]));
+  add("canvas", boxGeometry([3.85, 0.29, -1.96], [6.28, 0.42, 0.1]));
+  add("canvas", boxGeometry([3.85, 0.29, -8.24], [6.28, 0.42, 0.1]));
+  add("canvas", boxGeometry([0.61, 0.29, -5.1], [0.1, 0.42, 6.18]));
+  add("canvas", boxGeometry([7.09, 0.29, -5.1], [0.1, 0.42, 6.18]));
+  add("paint", boxGeometry([3.85, 0.39, -1.89], [4.1, 0.075, 0.035]));
   const corners: readonly IronVec3[] = [[0.65, 0.52, -2.15], [7.05, 0.52, -2.15], [7.05, 0.52, -8.05], [0.65, 0.52, -8.05]];
   corners.forEach(([x, , z]) => {
     add("steel", cylinderGeometry([x, 0.42, z], [x, 3.65, z], 0.115, 10));
-    add("redSteel", boxGeometry([x, 2.6, z], [0.34, 0.78, 0.34]));
+    add("redLeather", cylinderGeometry([x, 2.14, z], [x, 3.08, z], 0.19, 12));
   });
   const sides: readonly (readonly [IronVec3, IronVec3])[] = [[corners[0], corners[1]], [corners[1], corners[2]], [corners[2], corners[3]], [corners[3], corners[0]]];
   for (const height of [1.35, 2.03, 2.7]) {
-    sides.forEach(([a, b], side) => add(height === 2.7 || side === 0 ? "ropeRed" : "rope", cylinderGeometry([a[0], height, a[2]], [b[0], height, b[2]], 0.038, 8)));
+    sides.forEach(([a, b], side) => {
+      add(height === 2.7 || side === 0 ? "ropeRed" : "rope", cylinderGeometry([a[0], height, a[2]], [b[0], height, b[2]], 0.038, 8));
+      const coverEnd = v3.add(a, v3.scale(v3.sub(b, a), 0.075));
+      add("redLeather", cylinderGeometry([a[0], height, a[2]], [coverEnd[0], height, coverEnd[2]], 0.073, 8));
+    });
   }
+  sides.forEach(([a, b], side) => {
+    for (const amount of [0.34, 0.67]) {
+      const point = v3.add(a, v3.scale(v3.sub(b, a), amount));
+      add(side === 0 ? "redLeather" : "rope", beamGeometry([point[0], 1.3, point[2]], [point[0], 2.75, point[2]], 0.055, 0.026));
+    }
+  });
   add("steel", boxGeometry([3.85, 0.48, -1.88], [2.3, 0.16, 0.28]));
   add("steel", boxGeometry([3.85, 0.28, -1.62], [1.5, 0.14, 0.6]));
 
@@ -275,13 +389,15 @@ function buildIronRoomMeshes(): IronMesh[] {
     const pivot: IronVec3 = [bag.x, 5.55, bag.z];
     moving.push({
       name: `bag-${index + 1}`,
-      ...cylinderGeometry([bag.x, bag.top - bag.length, bag.z], [bag.x, bag.top, bag.z], bag.radius, 18),
-      material: ironRoomMaterials.bag,
+      ...heavyBagGeometry(bag.x, bag.z, bag.top - bag.length, bag.top, bag.radius),
+      material: ironRoomMaterials.leather,
       motion: { kind: "swing", pivot, axis: [0, 0, 1], amplitude: bag.amplitude, speed: 0.58 + index * 0.07, phase: bag.phase },
       castShadow: true,
       receiveShadow: true,
     });
-    for (const offset of [-0.22, 0.22]) add("wornSteel", cylinderGeometry([bag.x + offset, bag.top, bag.z], [bag.x + offset * 1.35, 5.56, bag.z + offset * 0.42], 0.022, 7));
+    for (const offset of [-0.17, 0.17]) {
+      add("wornSteel", chainRunGeometry([bag.x + offset, bag.top + 0.42, bag.z], [bag.x + offset * 1.2, 5.56, bag.z + offset * 0.32]));
+    }
     add("steel", boxGeometry([bag.x, 5.62, bag.z], [0.7, 0.12, 0.7]));
   });
 
@@ -295,10 +411,78 @@ function buildIronRoomMeshes(): IronMesh[] {
     add("net", beamGeometry([fenceX + 0.02, 4.58, z], [fenceX + 0.02, 0.22, Math.min(0, z + 2.2)], 0.018));
   }
 
+  // A full octagonal MMA cage dresses the rear-left bay for credible 360-degree exploration.
+  const cageCenter: IronVec3 = [-4.15, 0, 12.85];
+  const cagePoints: IronVec3[] = [];
+  for (let index = 0; index < 8; index += 1) {
+    const angle = Math.PI / 8 + index * Math.PI / 4;
+    cagePoints.push([cageCenter[0] + Math.cos(angle) * 3.02, 0, cageCenter[2] + Math.sin(angle) * 2.7]);
+  }
+  cagePoints.forEach((point, index) => {
+    const next = cagePoints[(index + 1) % cagePoints.length];
+    add("steel", cylinderGeometry([point[0], 0.08, point[2]], [point[0], 4.48, point[2]], 0.085, 8));
+    add("rubber", cylinderGeometry([point[0], 0.1, point[2]], [point[0], 1.18, point[2]], 0.15, 10));
+    add("wornSteel", cylinderGeometry([point[0], 0.18, point[2]], [next[0], 0.18, next[2]], 0.062, 8));
+    add("wornSteel", cylinderGeometry([point[0], 4.42, point[2]], [next[0], 4.42, next[2]], 0.062, 8));
+    for (let strand = 0; strand < 6; strand += 1) {
+      const amount = (strand + 0.35) / 6;
+      const reverse = (strand + 0.65) / 6;
+      const lowerA = v3.add(point, v3.scale(v3.sub(next, point), Math.min(1, amount)));
+      const upperA = v3.add(point, v3.scale(v3.sub(next, point), Math.min(1, amount + 0.28)));
+      const lowerB = v3.add(point, v3.scale(v3.sub(next, point), Math.min(1, reverse)));
+      const upperB = v3.add(point, v3.scale(v3.sub(next, point), Math.max(0, reverse - 0.28)));
+      add("net", beamGeometry([lowerA[0], 0.24, lowerA[2]], [upperA[0], 4.36, upperA[2]], 0.014));
+      add("net", beamGeometry([lowerB[0], 0.24, lowerB[2]], [upperB[0], 4.36, upperB[2]], 0.014));
+    }
+  });
+  add("rubber", boxGeometry([cageCenter[0], 0.055, cageCenter[2]], [5.55, 0.07, 4.65]));
+
   // Physical, framed rear-wall campaign poster. The texture is optional in the renderer.
   add("steel", boxGeometry([-2.35, 3.36, -11.91], [2.72, 3.25, 0.14]));
   add("poster", boxGeometry([-2.35, 3.36, -11.82], [2.42, 2.94, 0.045]));
   add("redSteel", boxGeometry([-0.82, 3.36, -11.84], [0.12, 3.32, 0.08]));
+
+  // Two wall-mounted speed-bag stations make the rear elevation read as training equipment.
+  for (const x of [1.75, 6.15]) {
+    add("steel", beamGeometry([x, 3.8, 15.82], [x, 3.8, 14.88], 0.08, 0.1));
+    add("steel", beamGeometry([x - 0.42, 3.8, 15.75], [x + 0.42, 3.8, 15.75], 0.07, 0.1));
+    add("wallWarm", cylinderGeometry([x, 3.72, 15.18], [x, 3.82, 15.18], 0.54, 18));
+    add("wornSteel", cylinderGeometry([x, 3.54, 15.18], [x, 3.74, 15.18], 0.045, 8));
+    add("leather", latheGeometry([x, 2.64, 15.18], [
+      [0, 0.08], [0.08, 0.19], [0.28, 0.28], [0.52, 0.22], [0.68, 0.075], [0.74, 0.045],
+    ], 16));
+    add("leather", cylinderGeometry([x, 2.9, 15.18], [x, 2.94, 15.18], 0.285, 16));
+  }
+
+  // Rear-right strength bay: open rack, padded bench, barbell and compact plate tree.
+  const rackCenter: IronVec3 = [4.25, 0, 11.55];
+  for (const x of [2.9, 5.6]) {
+    for (const z of [10.55, 12.5]) add("steel", boxGeometry([x, 1.73, z], [0.13, 3.46, 0.16]));
+    add("steel", beamGeometry([x, 3.42, 10.55], [x, 3.42, 12.5], 0.12, 0.14));
+  }
+  add("steel", beamGeometry([2.9, 3.42, 10.55], [5.6, 3.42, 10.55], 0.12, 0.14));
+  add("steel", beamGeometry([2.9, 3.42, 12.5], [5.6, 3.42, 12.5], 0.12, 0.14));
+  add("paint", boxGeometry([2.84, 2.46, 10.55], [0.18, 0.12, 0.24]));
+  add("paint", boxGeometry([5.66, 2.46, 10.55], [0.18, 0.12, 0.24]));
+  add("steel", cylinderGeometry([2.38, 2.58, 10.55], [6.12, 2.58, 10.55], 0.038, 10));
+  for (const x of [2.46, 2.58, 5.92, 6.04]) add("rubber", cylinderGeometry([x - 0.045, 2.58, 10.55], [x + 0.045, 2.58, 10.55], Math.abs(x - rackCenter[0]) > 1.7 ? 0.29 : 0.24, 14));
+  add("leather", boxGeometry([rackCenter[0], 0.64, 11.6], [0.72, 0.18, 2.05]));
+  add("steel", beamGeometry([rackCenter[0] - 0.26, 0.55, 10.85], [rackCenter[0] - 0.45, 0.12, 10.62], 0.09));
+  add("steel", beamGeometry([rackCenter[0] + 0.26, 0.55, 10.85], [rackCenter[0] + 0.45, 0.12, 10.62], 0.09));
+  add("steel", beamGeometry([rackCenter[0] - 0.26, 0.55, 12.35], [rackCenter[0] - 0.45, 0.12, 12.58], 0.09));
+  add("steel", beamGeometry([rackCenter[0] + 0.26, 0.55, 12.35], [rackCenter[0] + 0.45, 0.12, 12.58], 0.09));
+
+  const plateTree: IronVec3 = [6.85, 0, 13.55];
+  add("steel", cylinderGeometry([plateTree[0], 0.08, plateTree[2]], [plateTree[0], 2.15, plateTree[2]], 0.06, 10));
+  add("steel", beamGeometry([6.32, 0.08, 13.05], [7.38, 0.08, 14.05], 0.11));
+  add("steel", beamGeometry([7.38, 0.08, 13.05], [6.32, 0.08, 14.05], 0.11));
+  for (const y of [0.58, 1.16, 1.72]) {
+    add("steel", cylinderGeometry([6.35, y, plateTree[2]], [7.35, y, plateTree[2]], 0.035, 8));
+    for (const x of [6.46, 6.58, 7.12, 7.24]) {
+      const radius = y < 0.8 ? 0.34 : y < 1.4 ? 0.28 : 0.22;
+      add("rubber", cylinderGeometry([x - 0.035, y, plateTree[2]], [x + 0.035, y, plateTree[2]], radius, 14));
+    }
+  }
 
   // Working equipment silhouette in the left midground.
   add("steel", boxGeometry([-5.2, 0.72, 1.05], [2.55, 0.14, 0.62]));
@@ -336,6 +520,42 @@ function buildIronRoomMeshes(): IronMesh[] {
 }
 
 export const ironRoomMeshes: readonly IronMesh[] = buildIronRoomMeshes();
+
+export type IronRoomContact = {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+  angle?: number;
+  strength?: number;
+};
+
+const cagePostContacts: IronRoomContact[] = Array.from({ length: 8 }, (_, index) => {
+  const angle = Math.PI / 8 + index * Math.PI / 4;
+  return { x: -4.15 + Math.cos(angle) * 3.02, z: 12.85 + Math.sin(angle) * 2.7, rx: 0.2, rz: 0.2, strength: 0.8 };
+});
+
+export const ironRoomContacts: readonly IronRoomContact[] = [
+  { x: 3.85, z: -5.1, rx: 3.3, rz: 3.18, strength: 0.95 },
+  { x: 0.65, z: -2.15, rx: 0.28, rz: 0.28, strength: 1 },
+  { x: 7.05, z: -2.15, rx: 0.28, rz: 0.28, strength: 1 },
+  { x: 7.05, z: -8.05, rx: 0.28, rz: 0.28, strength: 1 },
+  { x: 0.65, z: -8.05, rx: 0.28, rz: 0.28, strength: 1 },
+  { x: -2.53, z: 2.75, rx: 0.7, rz: 0.7, strength: 0.48 },
+  { x: 2.84, z: 2.25, rx: 0.72, rz: 0.72, strength: 0.48 },
+  { x: -2.8, z: -2.9, rx: 0.7, rz: 0.7, strength: 0.44 },
+  { x: -3.55, z: -8.25, rx: 0.65, rz: 0.65, strength: 0.42 },
+  { x: -5.2, z: 1.05, rx: 1.4, rz: 0.5, strength: 0.72 },
+  ...cagePostContacts,
+  { x: -4.15, z: 12.85, rx: 3.05, rz: 2.72, strength: 0.54 },
+  { x: 1.75, z: 15.18, rx: 0.62, rz: 0.62, strength: 0.52 },
+  { x: 6.15, z: 15.18, rx: 0.62, rz: 0.62, strength: 0.52 },
+  { x: 4.25, z: 11.55, rx: 1.55, rz: 1.18, strength: 0.84 },
+  { x: 4.25, z: 11.6, rx: 0.52, rz: 1.12, strength: 0.68 },
+  { x: 6.85, z: 13.55, rx: 0.68, rz: 0.68, strength: 0.76 },
+  { x: -6.72, z: 13.3, rx: 0.82, rz: 1.72, strength: 0.66 },
+  { x: 6.72, z: 13.3, rx: 0.82, rz: 1.72, strength: 0.66 },
+];
 
 export const ironGymScene = {
   bounds: { min: [-8.3, -0.3, -12.4] as IronVec3, max: [8.3, 6.6, 16.3] as IronVec3 },

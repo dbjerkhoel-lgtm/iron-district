@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import {
-  createIronRenderer, ironBox, ironCylinder, ironPlane, ironSphere, type IronCamera, type IronDrawable, type IronMaterial, type IronRenderer,
+  createIronRenderer, ironBox, ironCylinder, ironPlane, type IronCamera, type IronDrawable, type IronMaterial, type IronRenderer,
 } from "@/lib/iron-webgl";
-import { ironRoomMaterials, ironRoomMeshes } from "@/lib/iron-gym-scene";
+import { createChalkHands } from "@/lib/iron-clap";
+import { ironRoomContacts, ironRoomMaterials, ironRoomMeshes } from "@/lib/iron-gym-scene";
 
 const originalPoster = "/hero-training.png";
 const noMotion = "(prefers-reduced-motion: reduce)";
@@ -15,6 +16,18 @@ const clamp = (value: number, minimum: number, maximum: number) => Math.min(maxi
 const progress = (value: number) => clamp(value, 0, 1);
 const impactEase = (value: number) => 1 - (1 - progress(value)) ** 3;
 const chalkClapStorage = "iron-district:spatial-opening:v1";
+const frontLights = [
+  {position:[-3.7,4.91,5.6], color:[.55,.40,.28], range:6.5},
+  {position:[2.2,4.93,3], color:[1,.53,.26], range:9},
+  {position:[-2.2,4.9,-2.4], color:[.68,.59,.44], range:8.6},
+  {position:[.19,3.31,.6], color:[.43,.12,.049], range:5},
+] as const;
+const rearLights = [
+  frontLights[0],
+  frontLights[1],
+  {position:[-4.1,4.62,12.6], color:[.66,.53,.35], range:8.6},
+  {position:[4.1,4.62,12.6], color:[.90,.53,.31], range:8.8},
+] as const;
 
 type Props = {
   src?: string;
@@ -139,13 +152,16 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
     let settling = false;
     let settleStarted = -Infinity;
     let started = false;
+    let sceneReady = false;
+    let setupFrame = 0;
     let frame = 0;
     let start = 0;
     let stamp = 0;
     let rendered = 0;
     let roomMeshes: IronDrawable[] = [];
+    const wallHeadline: IronDrawable[] = [];
     let words: IronDrawable[] = [];
-    let fingers: IronDrawable[] = [];
+    let hands: ReturnType<typeof createChalkHands> | undefined;
     let introFloor: IronDrawable | undefined;
     let chalk: ReturnType<IronRenderer["addParticles"]> | undefined;
     let drift: ReturnType<IronRenderer["addParticles"]> | undefined;
@@ -169,11 +185,12 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
 
     function resize() {
       const bounds = playing ? {width:innerWidth,height:innerHeight} : room.getBoundingClientRect();
-      renderer?.resize(bounds.width,bounds.height,{density:Math.min(devicePixelRatio,1.30),maxPixels:bounds.width < 620 ? 365000 : 690000});
+      const phone = bounds.width < 620;
+      renderer?.resize(bounds.width,bounds.height,{density:Math.min(devicePixelRatio,phone ? .93 : 1),maxPixels:phone ? 235000 : 316000});
     }
 
     function wake() {
-      if (!frame && active && renderer && (visible || playing) && !document.hidden && !preference.matches) {
+      if (!frame && active && sceneReady && renderer && (visible || playing) && !document.hidden && !preference.matches) {
         frame = requestAnimationFrame(paint);
       }
     }
@@ -199,12 +216,13 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
       forgetOpening();
       room.dataset.roomScene = "room";
       for (const word of words) word.remove();
-      for (const finger of fingers) finger.remove();
+      hands?.remove();
+      hands = undefined;
       introFloor?.remove();
       chalk?.remove();
       words = [];
-      fingers = [];
       for (const item of roomMeshes) item.visible = true;
+      for (const item of wallHeadline) item.opacity = 1;
       if (drift) drift.visible = true;
       room.insertBefore(canvas,room.firstChild);
       opening?.remove();
@@ -232,25 +250,9 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
       for (const item of roomMeshes) item.visible = false;
       if (drift) drift.visible = false;
 
-      const leather: IronMaterial = { color:[.19,.145,.111], kind:"bag", roughness:.77 };
-      const wraps: IronMaterial = { color:[.62,.54,.44], kind:"concrete", roughness:.9 };
-      const tape: IronMaterial = { color:[.81,.73,.62], kind:"concrete", roughness:.94 };
-      for (let side = 0; side < 2; side++) {
-        const palm = renderer.add(ironSphere(1,leather,18,12));
-        const wrist = renderer.add(ironSphere(1,wraps,14,10));
-        const cuff = renderer.add(ironSphere(1,tape,12,8));
-        for (const [piece, scale] of [[palm,[.34,.22,.15]],[wrist,[.42,.14,.13]],[cuff,[.10,.15,.139]]] as const) {
-          piece.scale = scale;
-          fingers.push(piece);
-        }
-        for (let digit = 0; digit < 3; digit++) {
-          const segment = renderer.add(ironSphere(1,leather,12,8));
-          segment.scale = [.22,.065,.105];
-          fingers.push(segment);
-        }
-      }
-      introFloor = renderer.add(ironPlane(12,7,{color:[.06,.033,.022],kind:"concrete"}));
-      introFloor.position = [0,1.9,2.2];
+      hands = createChalkHands(renderer);
+      introFloor = renderer.add(ironPlane(13,8,{color:[.040,.024,.017],kind:"concrete"}));
+      introFloor.position = [0,2.0,6.89];
       const text = ["IRON.","DISTRICT.",title.toUpperCase().trim()].filter(Boolean);
       for (const [index,word] of text.entries()) {
         const isAccent = index === text.length-1;
@@ -259,50 +261,62 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
         plane.visible = false;
         words.push(plane);
       }
-      chalk = renderer.addParticles({style:"burst",count:320,origin:[0,2.02,5.78],impulse:2.9,size:.085,lifetime:1.77,color:[1,.9,.73]});
+      chalk = renderer.addParticles({
+        style:"burst",count:288,origin:[0,2.26,8.55],impulse:3.16,size:.067,sizeVariation:1,
+        brightnessVariation:.90,lifetime:1.97,color:[1,.94,.81],
+      });
       chalk.startTime = .69;
       resize();
     }
 
     function animateOpening(personalTime: number): IronCamera {
-      const collision = impactEase(personalTime / .72);
-      const separation = Math.max(0,personalTime-.79);
-      const settle = impactEase(separation / .62);
-      const reveal = impactEase((personalTime - 1.62) / .70);
-      if (reveal > .20) for (const item of roomMeshes) item.visible = true;
-      if (introFloor) introFloor.opacity = 1 - reveal;
-      const fistHeight = 2.08 - settle * .32;
-      const fistX = 1.66 - collision * 1.53 + settle * .92;
-      const scale = canvas.width / Math.max(1,canvas.height) < .75 ? .77 : 1;
-      const handOffset = (index: number) => (index % 6 - 3) * .069;
-      for (const [index,part] of fingers.entries()) {
-        const side = index < 6 ? -1 : 1;
-        const shape = index % 6;
-        const x = shape === 0 ? 0 : shape === 1 ? .49 : shape === 2 ? .25 : -.22;
-        const y = shape < 3 ? 0 : handOffset(index) - .06;
-        part.position = [side*(fistX+x*scale),fistHeight+y,5.62 + (shape < 3 ? 0 : -.03)];
-        part.rotation = [.04*side,.17*side,(1-collision)*.26*side];
-        part.visible = personalTime < 1.98;
-        part.opacity = 1 - progress((personalTime-1.0)/1);
+      const walk = progress((personalTime-1.05)/1.74);
+      const smoothWalk = walk*walk*(3-2*walk);
+      const mobile = canvas.width / Math.max(1,canvas.height) < .75;
+      const scale = mobile ? .83 : 1;
+      const reveal = progress((personalTime - 1.75) / .65);
+      if (personalTime > 1.66) for (const item of roomMeshes) item.visible = true;
+      const signReveal = progress((personalTime-2.35)/.34);
+      for (const item of wallHeadline) {
+        item.visible = signReveal>.01;
+        item.opacity = signReveal;
       }
+      if (introFloor) {
+        introFloor.opacity = 1-reveal;
+        introFloor.visible = reveal<1;
+      }
+      hands?.update(personalTime,mobile);
+      const eyeZ = 12.25 - 4.25*smoothWalk;
       for (const [index,word] of words.entries()) {
-        const appearance = .97 + index * .14;
-        const stage = impactEase((personalTime-appearance)/.32);
-        const exit = progress((personalTime-2.27)/.53);
-        word.visible = stage > 0;
-        word.position = [0,2.26+(words.length/2-.5-index)*.58 + (1-stage)*.13,5.9-(1-stage)*.6-exit*.13];
-        word.rotation = [0,(1-stage)*.2,0];
-        word.scale = [scale*(.82+stage*.18),scale*(1.25-stage*.25),1];
+        const appearance = 1.18 + index * .15;
+        const stage = impactEase((personalTime-appearance)/.24);
+        const exit = progress((personalTime-1.94)/.36);
+        word.visible = stage > 0 && exit<1;
+        word.position = [
+          0,
+          2.33+(words.length/2-.5-index)*.61+(1-stage)*.15-reveal*.26,
+          eyeZ-4.3-(1-stage)*1.12-exit*.31,
+        ];
+        word.rotation = [0,(1-stage)*.17,0];
+        const fit = mobile && index===words.length-1 ? .84 : 1;
+        word.scale = [scale*fit*(.72+stage*.28),scale*(1.30-stage*.30),1];
         word.opacity = stage*(1-exit);
       }
-      return {eye:[0,2.12 - reveal*.37,10.95 - reveal*2.95],target:[0,2.20-reveal*.61,3.52-reveal*7.3],fov:canvas.width/canvas.height < .78 ? 68 : 59,roll:Math.sin(personalTime*21)*.018*Math.max(0,.67-Math.abs(personalTime-.73)*4)};
+      const eyeHeight = 2.11-.35*smoothWalk;
+      const step = Math.sin(walk*6.28)*.04*Math.sin(walk*Math.PI);
+      const hit = Math.max(0,1-Math.abs(personalTime-.73)/.18);
+      return {
+        eye:[step,eyeHeight+Math.abs(step),eyeZ],
+        target:[0,2.18-.42*smoothWalk,eyeZ-9.8],
+        fov:mobile ? 71 : 63,
+        roll:Math.sin(personalTime*45)*.018*hit,
+      };
     }
 
     function paint(now: number) {
       frame = 0;
       if (!renderer || !active || !canvas.width || !canvas.height || (document.hidden && !playing)) return;
-      if (!start) start = now;
-      const seconds = (now-start)/1000;
+      const seconds = start ? Math.max(0,(now-start)/1000) : 0;
       const mobile = canvas.width / Math.max(1,canvas.height) < .84;
       const moving = Math.abs(goal-look) + Math.abs(goalPitch-pitch) > .012 || Boolean(swipeFrom?.active);
       const minInterval = playing || settling || moving ? 14 : 62;
@@ -321,16 +335,26 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
           target:[eye[0]+pan*10,eye[1]+pitch*3.9,eye[2]-forward*10],
           fov:mobile ? 71 : 63,
         };
-        const lift = playing ? progress((seconds-1.61)/1.15) : 1;
+        const lift = playing ? progress((seconds-1.73)/.84) : 1;
+        const impact = playing ? Math.max(0,1-Math.abs(seconds-.79)/.16) : 0;
+        const lights = playing && lift < .7 ? [
+          {position:[0,3.7,10.33] as const,color:[1.14+impact*.85,.85+impact*.61,.59+impact*.5] as const,range:5.6},
+          {position:[-.9,2.2,7.63] as const,color:[.82,.33,.18] as const,range:3.1},
+        ] : forward < .12 ? rearLights : frontLights;
         const painted = renderer.render(camera,seconds,{
           background: [.014 + lift*.012,.010 + lift*.01,.008],
           fog:[.105*lift,.085*lift,.071*lift],
-          ambient: .31 + lift*.24,
+          ambient: .24 + lift*.16,
           density:.0018 + lift*.0011,
-          lightPosition: playing ? [1.1,5.7,7.8] : [2.8,5.65,3.2],
-          lightColor: [1.32,1.12,.92],
+          lightPosition: playing && lift < .7 ? [1.1,4.2,11.9] : [2.8,5.65,3.2],
+          lightColor: [.78,.66,.56],
+          lights,
         });
         if (painted) {
+          if (!rendered) {
+            start = performance.now();
+            performance.mark("iron-gym-first-frame");
+          }
           if (room.dataset.roomReady !== "true") {
             room.dataset.roomReady = "true";
             setReady(true);
@@ -346,19 +370,46 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
     function initialize() {
       if (started || !active || preference.matches) return;
       started = true;
+      setupFrame = requestAnimationFrame(() => {
+        setupFrame = 0;
+        if (!active || preference.matches) return;
+        performance.mark("iron-gym-context-start");
+        try {
+          renderer = createIronRenderer(canvas,ironRoomMaterials,{gym:true});
+        } catch {
+          renderer = null;
+        }
+        performance.mark("iron-gym-context-ready");
+        if (renderer) setupFrame = requestAnimationFrame(prepareScene);
+        else finish();
+      });
+    }
+
+    function prepareScene() {
+      setupFrame = 0;
+      if (!renderer || !active || preference.matches) return;
+      const programs = renderer.programStatus();
+      if (programs === "pending") {
+        setupFrame = requestAnimationFrame(prepareScene);
+        return;
+      }
+      if (programs === "failed") {
+        renderer.dispose();
+        renderer = null;
+        finish();
+        return;
+      }
+      performance.mark("iron-gym-programs-ready");
       const openingState = intro ? root.dataset.ironRoomOpening : undefined;
       try {
-        renderer = createIronRenderer(canvas,ironRoomMaterials);
-        if (!renderer) {
-          finish();
-          return;
-        }
         roomMeshes = renderer.addStatic(ironRoomMeshes);
+        renderer.setContacts(ironRoomContacts);
         const sign = renderer.add(ironBox(4.98,3.10,.11,{color:[.17,.091,.06],kind:"metal",metalness:.55,roughness:.68}));
         sign.position = [.19,3.24,.18];
         const artwork = renderer.add(ironPlane(4.92,3.03,{color:[1,1,1],kind:"poster",texture:makeTitlePoster(title)}));
         artwork.position = [.19,3.24,.241];
         roomMeshes.push(sign,artwork);
+        wallHeadline.push(sign,artwork);
         const bar:IronMaterial = {color:[.20,.155,.13],kind:"metal",metalness:.76,roughness:.53};
         for (const x of [-1.56,1.94]) {
           const suspension = renderer.add(ironCylinder(.032,1.06,bar,9));
@@ -366,13 +417,14 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
           suspension.position = [x,5.29,.17];
           fastener.position = [x,4.77,.195];
           roomMeshes.push(suspension,fastener);
+          wallHeadline.push(suspension,fastener);
         }
         if (src !== originalPoster) {
           const pinnedPhoto = renderer.add(ironPlane(4.3,2.55,{color:[1,1,1],kind:"poster",texture:src}));
           pinnedPhoto.position = [3.10,3.2,-11.72];
           roomMeshes.push(pinnedPhoto);
         }
-        drift = renderer.addParticles({count:185,origin:[0,2.5,-.55],spread:[6.5,3.3,9],size:.057,color:[1,.88,.65]});
+        drift = renderer.addParticles({count:140,origin:[0,2.5,-.55],spread:[6.5,3.3,9],size:.057,color:[1,.88,.65]});
         if (openingState === "true") prepareOpening();
         else {
           room.insertBefore(canvas,room.firstChild);
@@ -381,11 +433,13 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
             settling = true;
             settleStarted = 0;
             room.dataset.roomScene = "settle";
-            settleDust = renderer.addParticles({style:"burst",count:200,origin:[0,2.53,3.63],impulse:2.8,size:.075,lifetime:settleDuration,color:[1,.87,.7]});
+            settleDust = renderer.addParticles({style:"burst",count:152,origin:[0,2.53,3.63],impulse:2.8,size:.075,lifetime:settleDuration,color:[1,.87,.7]});
             setOpening("running-settle");
           } else finish();
           resize();
         }
+        sceneReady = true;
+        performance.mark("iron-gym-geometry-ready");
         wake();
       } catch {
         renderer?.dispose();
@@ -396,14 +450,16 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
 
     function lose(event: Event) {
       event.preventDefault();
+      cancelAnimationFrame(setupFrame);
       renderer = null;
+      sceneReady = false;
       finish();
       delete room.dataset.roomReady;
       setReady(false);
     }
 
     function track(event: PointerEvent) {
-      if (playing || !renderer) return;
+      if (playing || !sceneReady) return;
       const box = surface.getBoundingClientRect();
       if (swipeFrom) {
         const dx = event.clientX-swipeFrom.x;
@@ -424,7 +480,7 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
     }
 
     function begin(event: PointerEvent) {
-      if (playing || !renderer || !event.isPrimary || (event.target as HTMLElement).closest("button,a,input,select")) return;
+      if (playing || !sceneReady || !event.isPrimary || (event.target as HTMLElement).closest("button,a,input,select")) return;
       swipeFrom = {x:event.clientX,y:event.clientY,seed:goal,active:false};
     }
 
@@ -449,6 +505,13 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
     function syncMotion() {
       if (preference.matches) {
         finish();
+        if (!sceneReady) {
+          cancelAnimationFrame(setupFrame);
+          setupFrame = 0;
+          renderer?.dispose();
+          renderer = null;
+          started = false;
+        }
         cancelAnimationFrame(frame);
         frame = 0;
         delete room.dataset.roomReady;
@@ -488,6 +551,7 @@ export function IronRoom({src=originalPoster, alt, title, intro=true, framing}: 
     return () => {
       active = false;
       if (playing || settling || root.dataset.ironRoomOpening === "true") finish();
+      cancelAnimationFrame(setupFrame);
       cancelAnimationFrame(frame);
       observer.disconnect();
       resizing.disconnect();
