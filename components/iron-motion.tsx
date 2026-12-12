@@ -534,10 +534,11 @@ function AnimatedArtwork({
       }
     }
 
+    const threshold = effect === "particle" ? .55 : .35;
     const observer = new IntersectionObserver(([entry]) => {
-      intersecting = entry.isIntersecting;
+      intersecting = entry.intersectionRatio >= threshold;
       if (intersecting) trigger();
-    }, { threshold: .12 });
+    }, { threshold });
     observer.observe(shell);
     photo.addEventListener("load", trigger);
     preference.addEventListener("change", trigger);
